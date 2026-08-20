@@ -28,7 +28,8 @@ def _as_device(info):
 
 def adb_devices(client):
     """All adb transports (healthy or offline) as [Device]."""
-    return [_as_device(i) for i in client.list_devices()]
+    return [i if isinstance(i, Device) else _as_device(i)
+            for i in client.list_devices()]
 
 
 def discover_local(candidate_hosts, timeout=0.02):
