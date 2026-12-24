@@ -1,0 +1,67 @@
+# Contributing to bt-music-remote
+
+[README](README.md) · [Changelog](CHANGELOG.md) · [Rights and permissions](LICENSE)
+
+These instructions are for authorized collaborators. Work on a focused branch and open a pull request describing the user-visible change, the checks you ran and anything that still needs a physical phone.
+
+## Report a problem
+
+Include the expected and actual behavior, the shortest sequence of keys or commands that reproduces it, the Linux distribution, Python version, terminal dimensions and `.venv/bin/bt-music --version`. For a connection or playback problem, include the Android and Android Debug Bridge (ADB) versions, wired versus wireless, and whether Android reported playback.
+
+Use synthetic examples. Do not attach browser headers, pairing codes, device identifiers, private titles, network addresses, raw media-session dumps, databases or Takeout archives. Report suspected security problems privately to the maintainer, not in a public issue.
+
+## Development setup
+
+Use Linux and Python 3.11 or later. From the project root:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt -e '.[dev]' ruff
+.venv/bin/python -m pip check
+.venv/bin/bt-music --help
+.venv/bin/bt-music-tui --help
+```
+
+The project metadata and entry points live in `pyproject.toml`. `requirements.txt` pins the tested dependency set, including test dependencies. If you change dependencies, regenerate it with the command in its header and review the resulting diff.
+
+## Before submitting
+
+```bash
+.venv/bin/ruff check bt_music_remote tests
+ADB_PATH=/bin/false BT_MUSIC_OFFLINE_ART=1 .venv/bin/python -m pytest -q
+.venv/bin/python -m pip wheel --no-deps . -w dist
+git diff --check
+```
+
+The [GitHub Actions workflow](.github/workflows/checks.yml) builds and installs a wheel, checks both entry points, runs Ruff and executes the suite on Ubuntu with Python 3.11 and 3.13. Local test paths are redirected by [tests/conftest.py](tests/conftest.py). Keep device calls, the desktop keyring and network services simulated. Use temporary folders, including a separate Takeout inbox. Never use your personal library as a fixture.
+
+Add a regression test for behavior changes. For interface work, exercise the actual Textual screen with `app.run_test()` and inspect the rendered rows, focus, selection and outgoing commands, not just individual labels. For screenshots, use the same headless approach with fictional metadata, `BT_MUSIC_OFFLINE_ART=1` and no real device. Check the final image at README width.
+
+## Architecture
+
+| Responsibility | Start here |
+| --- | --- |
+| Command-line interface and Textual screens | [cli.py](bt_music_remote/cli.py), [tui.py](bt_music_remote/tui.py), [browser.py](bt_music_remote/browser.py) |
+| Discovery, pairing, connection and recovery | [devices.py](bt_music_remote/devices.py), [pairing.py](bt_music_remote/pairing.py), [connect.py](bt_music_remote/connect.py), [session.py](bt_music_remote/session.py) |
+| Android commands and observations | [client.py](bt_music_remote/client.py), [media.py](bt_music_remote/media.py), [monitor.py](bt_music_remote/monitor.py), [playback.py](bt_music_remote/playback.py) |
+| Queue order, persistence and playback decisions | [queue.py](bt_music_remote/queue.py), [controller.py](bt_music_remote/controller.py) |
+| Catalog and account library | [ytmusic.py](bt_music_remote/ytmusic.py), [browser_session.py](bt_music_remote/browser_session.py), [library_fetch.py](bt_music_remote/library_fetch.py), [online.py](bt_music_remote/online.py) |
+| Local imports | [takeout.py](bt_music_remote/takeout.py), [sync.py](bt_music_remote/sync.py) |
+| Artwork and listening views | [artwork.py](bt_music_remote/artwork.py), [visualizer.py](bt_music_remote/visualizer.py), [turntable.py](bt_music_remote/turntable.py), [horizon.py](bt_music_remote/horizon.py) |
+
+### Behavioral boundaries
+
+- Keep the selected row, the Android launch request, observed playback and pending queue distinct. Normalize catalog data before rendering. Do not infer playback from a successful `ACTION_VIEW` intent, even with `START_PLAYBACK=true`.
+- Target `com.google.android.apps.youtube.music` for launches and the selected transport for device commands. Read `dumpsys media_session` for observed state. Monitor events can trigger a read; periodic polling remains a fallback. A status timeout can permit one repeat read, never an automatic retry of a launch. Retain the deadline only for the same confirmed playing track and unchanged position and timestamp.
+- Keep blocking work off the event loop. Animation can interpolate the Android clock for display but cannot send commands or advance the queue. Reject stale device observations and overlapping handoffs.
+- Preserve the original Takeout export and independent per-channel caches. A failed or partial library read is not a deletion list. Never put account state in public artwork requests or diagnostics.
+- Keep interface text and documentation in English. Update [the guides](README.md#guides) and [changelog](CHANGELOG.md) with visible behavior changes.
+
+## Optional physical-device checks
+
+Use an authorized device and music you are permitted to play. These checks are separate from the simulated test suite.
+
+1. Compare title, artist and state with the phone. Start a short collection, lock the screen and observe several transitions.
+2. Pause near the end of a track. Check that the local queue holds, then resume and confirm that the next item starts only once.
+3. Interrupt wireless debugging, then restore it. Check the device identity and pending entries. The remote must not launch automatically on reconnection. Android playback is independent.
+4. Quit and reopen. Check that the selected device's pending tracks return without autoplay. If available, switch to another phone and verify that it has its own queue.

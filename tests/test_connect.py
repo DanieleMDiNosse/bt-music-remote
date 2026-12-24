@@ -43,3 +43,12 @@ def test_connect_failure_raises_with_output():
     with pytest.raises(ConnectError) as ei:
         connect(client, "192.168.1.25")
     assert "failed to connect" in str(ei.value)
+
+
+def test_connect_rejects_a_malformed_port_before_contacting_adb():
+    client = _clients([], run=mock.Mock())
+
+    with pytest.raises(ConnectError, match="numeric port"):
+        connect(client, "192.168.1.25:not-a-port")
+
+    client.list_devices.assert_not_called()

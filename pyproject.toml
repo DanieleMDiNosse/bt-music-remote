@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bt-music-remote"
+version = "0.2.0"
+description = "Control YouTube Music on Android from a Linux terminal over USB or Wi-Fi"
+readme = "README.md"
+license = {file = "LICENSE"}
+requires-python = ">=3.11"
+dependencies = [
+    "click>=8.1",
+    "textual>=8.2.8,<9",
+    "ytmusicapi>=1.12,<2",
+    "requests>=2.31,<3",
+    "secretstorage>=3.3,<4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+]
+
+[project.scripts]
+bt-music = "bt_music_remote.cli:main"
+bt-music-tui = "bt_music_remote.tui:main"
+
+[project.urls]
+Repository = "https://github.com/DanieleMDiNosse/bt-music-remote"
+
+[tool.setuptools.packages.find]
+include = ["bt_music_remote*"]

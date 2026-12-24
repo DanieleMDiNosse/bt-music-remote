@@ -2,3 +2,24 @@ platform-tools/
 .venv/
 __pycache__/
 .pytest_cache/
+build/
+dist/
+*.egg-info/
+.hermes/
+.env
+.env.*
+zip/
+takeout*.zip
+Takeout/
+*.sqlite
+*.sqlite-*
+pi-session-*.html
+generate.tui.py
+test_keys_min.py
+
+# Local YouTube Music OAuth material. Runtime configuration belongs in the
+# XDG user config directory, but ignore common accidental repository copies.
+oauth.json
+*.oauth.json
+browser.json
+config.toml
