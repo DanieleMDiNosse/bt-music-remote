@@ -16,13 +16,13 @@ Use Linux and Python 3.11 or later. From the project root:
 
 ```bash
 python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt -e '.[dev]' ruff
+.venv/bin/python -m pip install -r requirements.txt -e '.[dev]'
 .venv/bin/python -m pip check
 .venv/bin/bt-music --help
 .venv/bin/bt-music-tui --help
 ```
 
-The project metadata and entry points live in `pyproject.toml`. `requirements.txt` pins the tested dependency set, including test dependencies. If you change dependencies, regenerate it with the command in its header and review the resulting diff.
+The project metadata and entry points live in `pyproject.toml`. `requirements.txt` pins the tested dependencies, including pytest and Ruff. Use the project's Ruff executable: default rule sets can change between versions. When updating dependencies, regenerate the file with the command in its header and review the resulting diff.
 
 ## Before submitting
 
