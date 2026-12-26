@@ -1,6 +1,6 @@
 from click.testing import CliRunner
 
-from bt_music_remote.cli import main
+from ytmusic_connect.cli import main
 
 
 def test_import_command_shows_delta_titles_ids_and_warnings(tmp_path):

@@ -1,8 +1,8 @@
 """Tests for the Textual-independent local playback queue."""
 import pytest
 
-from bt_music_remote.queue import PlaybackQueue
-from bt_music_remote.ytmusic import MusicItem, MusicItemType
+from ytmusic_connect.queue import PlaybackQueue
+from ytmusic_connect.ytmusic import MusicItem, MusicItemType
 
 
 def _song(title: str) -> MusicItem:

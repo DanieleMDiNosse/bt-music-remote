@@ -6,7 +6,7 @@ import sqlite3
 
 import pytest
 
-from bt_music_remote import takeout
+from ytmusic_connect import takeout
 
 
 SONGS = "Video ID,Song Title,Album Title,Artist Name 1\n"

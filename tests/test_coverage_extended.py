@@ -1,15 +1,15 @@
-"""Comprehensive edge-case tests for bt_music_remote — finds real bugs via assertions."""
+"""Comprehensive edge-case tests for ytmusic_connect — finds real bugs via assertions."""
 import subprocess
 from unittest import mock
 
 import pytest
 
-from bt_music_remote.client import AdbClient, DeviceInfo
-from bt_music_remote.media import (
+from ytmusic_connect.client import AdbClient, DeviceInfo
+from ytmusic_connect.media import (
     MediaError, play_pause, next_track, prev_track, adjust_volume,
 )
-from bt_music_remote.connect import connect, _find_by_host
-from bt_music_remote.devices import (
+from ytmusic_connect.connect import connect, _find_by_host
+from ytmusic_connect.devices import (
     Device, KeyNotFoundError, adb_devices, select_target,
 )
 

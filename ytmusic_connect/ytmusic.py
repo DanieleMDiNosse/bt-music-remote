@@ -6,8 +6,9 @@ The TUI consumes the stable models defined here instead.
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
+import math
 from typing import Any, Callable, NoReturn, TypeVar
 
 from .config import ConfigurationError, YTMusicConfig, load_ytmusic_config
@@ -59,7 +60,7 @@ def _public_api_factory() -> Any:
         from ytmusicapi import YTMusic
     except ImportError as exc:
         raise YTMusicError(
-            "ytmusicapi is not installed; reinstall bt-music-remote with its dependencies"
+            "ytmusicapi is not installed; reinstall ytmusic-connect with its dependencies"
         ) from exc
     return YTMusic()
 
@@ -75,7 +76,7 @@ def create_ytmusic_api(
     if not config.has_client_credentials:
         raise YTMusicAuthenticationRequired(
             "OAuth token file exists but client_id and client_secret are required. "
-            "Set them in the user config or BT_MUSIC_YT_CLIENT_ID / BT_MUSIC_YT_CLIENT_SECRET."
+            "Set them in the user config or YTMUSIC_CONNECT_YT_CLIENT_ID / YTMUSIC_CONNECT_YT_CLIENT_SECRET."
         )
     credentials = oauth_credentials_class(config.client_id, config.client_secret)
     return ytmusic_class(auth=str(config.oauth_file), oauth_credentials=credentials)
@@ -86,7 +87,7 @@ def _default_api_factory() -> Any:
         from ytmusicapi import OAuthCredentials, YTMusic
     except ImportError as exc:
         raise YTMusicError(
-            "ytmusicapi is not installed; reinstall bt-music-remote with its dependencies"
+            "ytmusicapi is not installed; reinstall ytmusic-connect with its dependencies"
         ) from exc
     try:
         config = load_ytmusic_config()
@@ -247,7 +248,7 @@ class YTMusicService:
     @staticmethod
     def _oauth_refresh_error() -> YTMusicAuthenticationRequired:
         return YTMusicAuthenticationRequired(
-            "Could not renew YouTube Music access. Run bt-music yt-auth and restart the app."
+            "Could not renew YouTube Music access. Run ytmusic-connect yt-auth and restart the app."
         )
 
     @staticmethod
@@ -318,10 +319,16 @@ class YTMusicService:
 
     def _album_sync(self, browse_id: str) -> list[MusicItem]:
         payload = self._call_sync("album", "get_album", browse_id)
-        return self._items(
-            payload.get("tracks", []) if isinstance(payload, dict) else [],
-            MusicItemType.SONG,
-        )
+        if not isinstance(payload, dict):
+            return []
+        album_thumb = _thumbnail_url(payload.get("thumbnails"))
+        tracks = self._items(payload.get("tracks", []), MusicItemType.SONG)
+        if album_thumb:
+            tracks = [
+                replace(track, thumbnail_url=album_thumb) if track.thumbnail_url is None else track
+                for track in tracks
+            ]
+        return tracks
 
     async def album(self, browse_id: str) -> list[MusicItem]:
         return await _read_catalogue(self._album_sync, browse_id)
@@ -353,6 +360,19 @@ class YTMusicService:
         if not title:
             return None
         return title, _text(details.get("author"))
+
+    def song_duration_sync(self, video_id: str) -> float:
+        """Resolve duration in seconds for one public video ID, or 0.0 if unavailable."""
+        payload = self._call_sync("song", "get_song", video_id)
+        details = payload.get("videoDetails") if isinstance(payload, dict) else None
+        if not isinstance(details, dict):
+            return 0.0
+        raw_len = details.get("lengthSeconds")
+        try:
+            seconds = float(raw_len)
+        except (TypeError, ValueError):
+            return 0.0
+        return seconds if math.isfinite(seconds) and 0 < seconds < 86400 * 7 else 0.0
 
     async def song_metadata(self, video_id: str) -> tuple[str, str] | None:
         """Asynchronously resolve title and artist for one public video ID."""

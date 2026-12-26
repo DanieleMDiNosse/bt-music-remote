@@ -37,7 +37,7 @@ On the phone, open **Settings → About phone** and tap **Build number** seven t
 
 1. Enable **USB debugging**. Connect the phone with a data-capable cable and keep it unlocked.
 2. Verify and accept the computer's authorization prompt on Android. Run `adb devices` and look for the state `device`, not `unauthorized` or `offline`.
-3. From the project root, run `.venv/bin/bt-music-tui` and select the phone. If the interface is already open, press `d` to return to the selector and `/` to rescan.
+3. From the project root, run `.venv/bin/ytmusic` and select the phone. If the interface is already open, press `d` to return to the selector and `/` to rescan.
 
 ### Wireless debugging
 
@@ -49,7 +49,7 @@ Connect the computer and phone to the same trusted Wi-Fi network. Android shows 
 | Main **Wireless debugging** screen, **IP address & port** | Connecting after pairing and targeting shell commands |
 
 1. Enable **Wireless debugging**, open **Pair device with pairing code** and leave the dialog open.
-2. Run `.venv/bin/bt-music-tui` and press `p` at the selector. Enter the address and port from the dialog. **Find port** can fill it in; verify it against the phone. If several devices are advertising, enter the address yourself.
+2. Run `.venv/bin/ytmusic` and press `p` at the selector. Enter the address and port from the dialog. **Find port** can fill it in; verify it against the phone. If several devices are advertising, enter the address yourself.
 3. Type the six digits into the masked field and press `Enter`. `Esc` cancels before submission. The app passes the code to ADB on standard input, not as a command argument.
 4. Select the phone when the list refreshes. Pairing alone does not launch a track or connect a music account.
 
@@ -58,7 +58,7 @@ Alternatively, pair from the shell. These addresses are examples; replace **both
 ```bash
 adb pair 192.168.1.50:40115
 adb connect 192.168.1.50:37123
-.venv/bin/bt-music-tui 192.168.1.50:37123
+.venv/bin/ytmusic 192.168.1.50:37123
 ```
 
 The connection port may change after a network change or a debugging restart. Port `5555` is a legacy default, not the usual pairing port.

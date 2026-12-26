@@ -1,6 +1,6 @@
 """Tests for Textual-independent catalogue browser navigation."""
-from bt_music_remote.browser import BrowserNavigator, BrowserState, BrowserViewType
-from bt_music_remote.ytmusic import MusicItem, MusicItemType
+from ytmusic_connect.browser import BrowserNavigator, BrowserState, BrowserViewType
+from ytmusic_connect.ytmusic import MusicItem, MusicItemType
 
 
 def _state(kind: BrowserViewType, title: str, count: int = 2) -> BrowserState:

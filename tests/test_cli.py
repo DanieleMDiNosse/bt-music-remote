@@ -2,10 +2,10 @@ from unittest import mock
 
 from click.testing import CliRunner
 
-from bt_music_remote import cli as cli_mod
-from bt_music_remote.config import YTMusicConfig
-from bt_music_remote.devices import Device
-from bt_music_remote.takeout import TakeoutImportReport
+from ytmusic_connect import cli as cli_mod
+from ytmusic_connect.config import YTMusicConfig
+from ytmusic_connect.devices import Device
+from ytmusic_connect.takeout import TakeoutImportReport
 
 
 def _dev():
@@ -22,7 +22,7 @@ def test_help_lists_all_commands():
 def test_play_pause_dispatches_media_call():
     with mock.patch.object(cli_mod, "ensure_connected",
                            return_value=(object(), _dev())), \
-         mock.patch("bt_music_remote.media.play_pause",
+         mock.patch("ytmusic_connect.media.play_pause",
                     return_value="toggled play/pause") as pp:
         r = CliRunner().invoke(cli_mod.main, ["play-pause", "1.2.3.4"])
     assert r.exit_code == 0, r.output
@@ -34,7 +34,7 @@ def test_play_pause_dispatches_media_call():
 def test_vol_down_dispatches_media_call():
     with mock.patch.object(cli_mod, "ensure_connected",
                            return_value=(object(), _dev())), \
-         mock.patch("bt_music_remote.media.adjust_volume",
+         mock.patch("ytmusic_connect.media.adjust_volume",
                     return_value="lowered volume by 1") as av:
         r = CliRunner().invoke(cli_mod.main, ["vol-down", "1.2.3.4"])
     assert r.exit_code == 0, r.output
@@ -82,7 +82,7 @@ def test_scan_lists_mdns_device_at_its_current_dynamic_port(monkeypatch):
 def test_play_video_connects_to_device_and_dispatches_youtube_music_bridge():
     client = object()
     with mock.patch.object(cli_mod, "ensure_connected", return_value=(client, _dev())), \
-         mock.patch("bt_music_remote.media.open_youtube_music_track", return_value="opened video") as open_track:
+         mock.patch("ytmusic_connect.media.open_youtube_music_track", return_value="opened video") as open_track:
         result = CliRunner().invoke(cli_mod.main, ["play-video", "1.2.3.4", "zJdFz1F4f1k"])
 
     assert result.exit_code == 0, result.output

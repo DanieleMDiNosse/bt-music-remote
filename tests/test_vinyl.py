@@ -7,9 +7,9 @@ from threading import Event
 import pytest
 from textual.widgets import Input, Label
 
-from bt_music_remote import tui
-from bt_music_remote.media import YTMUSIC_PACKAGE
-from bt_music_remote.ytmusic import MusicItem, MusicItemType
+from ytmusic_connect import tui
+from ytmusic_connect.media import YTMUSIC_PACKAGE
+from ytmusic_connect.ytmusic import MusicItem, MusicItemType
 
 
 def song(title, key, artist='Artist'):
@@ -25,7 +25,7 @@ def observed(title='Ocean', state=3, position=30000, package=YTMUSIC_PACKAGE):
     details = f'package={package}\ntitle={title}\nartist=Artist\nduration=180000\n'
     if state is None:
         return details
-    return details + f'PlaybackState {{state={state}, position={position}, speed=1.0, updated=100000}}\nBT_MUSIC_UPTIME=105.00 2.0\n'
+    return details + f'PlaybackState {{state={state}, position={position}, speed=1.0, updated=100000}}\nYTMUSIC_CONNECT_UPTIME=105.00 2.0\n'
 
 
 @pytest.fixture
@@ -45,7 +45,7 @@ def app(monkeypatch):
     monkeypatch.setattr(tui, '_adb_path', lambda: '/bin/false')
     monkeypatch.setattr(tui.DeviceScreen, 'on_mount', lambda self: None)
     monkeypatch.setattr(tui.MainScreen, '_start_monitor', lambda self: None)
-    app = tui.BtMusicApp()
+    app = tui.YTMusicConnectApp()
     app._device = tui.Device('test-player', 'device', 'test-player')
     app.test_transport = Transport
     return app
@@ -113,7 +113,7 @@ def test_small_selector_and_keyboard_help_fit_the_terminal(app):
             selector._populate_dev_list([app._device], devices)
             await pilot.pause()
             assert selector.query_one('#device-1').region.right <= devices.region.right
-            assert 'BT MUSIC' in contents(selector.query_one('.title'))
+            assert 'YTMUSIC' in contents(selector.query_one('.title'))
             await app.push_screen('control')
             await pilot.press('?')
             dialog = app.screen.query_one('#help-dialog')
@@ -268,7 +268,7 @@ def test_no_device_no_turntable_or_player_actions(app):
 
 
 def test_repeated_android_anchor_does_not_restart_the_display_clock():
-    from bt_music_remote.visualizer import DisplayClock
+    from ytmusic_connect.visualizer import DisplayClock
 
     clock = DisplayClock()
     track = tui.TrackInfo(title='Song', position_s=18, duration_s=40, speed=1.5)
@@ -287,7 +287,7 @@ def test_repeated_android_anchor_does_not_restart_the_display_clock():
 
 
 def test_slow_artwork_only_for_confirmed_track_cannot_replace_new_song(app, monkeypatch):
-    from bt_music_remote import artwork
+    from ytmusic_connect import artwork
 
     started, release = Event(), Event()
     calls = []
@@ -332,7 +332,7 @@ def test_slow_artwork_only_for_confirmed_track_cannot_replace_new_song(app, monk
 
 
 def test_same_title_different_artist_does_not_fetch_unrelated_artwork(app, monkeypatch):
-    from bt_music_remote import artwork
+    from ytmusic_connect import artwork
 
     calls = []
     monkeypatch.setattr(artwork, 'load_track_cover', lambda item: calls.append(item))
@@ -348,14 +348,14 @@ def test_same_title_different_artist_does_not_fetch_unrelated_artwork(app, monke
 
 @pytest.mark.skipif(not shutil.which('magick'), reason='optional ImageMagick 7')
 def test_local_sleeve_takes_precedence_and_no_network_for_bad_metadata(monkeypatch, tmp_path):
-    from bt_music_remote import artwork
+    from ytmusic_connect import artwork
     import subprocess
 
     seen = []
     monkeypatch.setattr(artwork, '_download', lambda url: seen.append(url))
     base = Path(tmp_path) / 'config'
     monkeypatch.setenv('XDG_CONFIG_HOME', str(base))
-    folder = base / 'bt-music-remote/covers'
+    folder = base / 'ytmusic-connect/covers'
     folder.mkdir(parents=True)
     target = folder / f'{FIRST.video_id}.png'
     subprocess.run(['magick', '-size', '64x64', 'xc:#12db8e', str(target)], check=True)
@@ -367,11 +367,50 @@ def test_local_sleeve_takes_precedence_and_no_network_for_bad_metadata(monkeypat
     assert not artwork.public_image('https://foo@i.ytimg.com/image')
     assert not artwork.public_image('http://i.ytimg.com/image')
     assert artwork.public_image('https://lh3.googleusercontent.com/a=b')
+    assert artwork.public_image('https://yt3.googleusercontent.com/abc=w120-h120-s-l90-rj')
+
+
+@pytest.mark.skipif(not shutil.which('magick'), reason='optional ImageMagick 7')
+def test_load_track_cover_falls_back_to_hqdefault_on_primary_failure(monkeypatch, tmp_path):
+    from ytmusic_connect import artwork
+    import subprocess
+
+    monkeypatch.setenv('XDG_CONFIG_HOME', str(tmp_path / 'config'))
+    monkeypatch.delenv('YTMUSIC_CONNECT_OFFLINE_ART', raising=False)
+    jpeg_bytes = subprocess.run(
+        ['magick', '-size', '64x64', 'xc:#22aaee', 'jpeg:-'],
+        stdout=subprocess.PIPE,
+        check=True,
+    ).stdout
+
+    attempted = []
+
+    def fake_download(url):
+        attempted.append(url)
+        if 'yt3.googleusercontent.com' in url:
+            return b'RIFF\x00\x00\x00\x00WEBP'  # Unsupported format -> triggers fallback
+        return jpeg_bytes
+
+    monkeypatch.setattr(artwork, '_download', fake_download)
+    item = MusicItem(
+        MusicItemType.SONG,
+        'Ocean',
+        'Artist',
+        video_id='abcdefghijk',
+        thumbnail_url='https://yt3.googleusercontent.com/thumb=w120-h120-s-l90-rj',
+    )
+    cover = artwork.load_track_cover(item, size=96)
+    assert cover is not None
+    assert len(cover.pixels) == 96
+    assert attempted == [
+        'https://yt3.googleusercontent.com/thumb=w120-h120-s-l90-rj',
+        'https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg',
+    ]
 
 
 def test_cover_transport_is_anonymous_bounded_and_never_redirects(monkeypatch):
     from unittest.mock import MagicMock
-    from bt_music_remote import artwork
+    from ytmusic_connect import artwork
 
     session = MagicMock()
     session.__enter__.return_value = session

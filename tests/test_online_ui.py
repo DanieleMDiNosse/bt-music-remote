@@ -6,9 +6,9 @@ from unittest.mock import Mock
 import pytest
 from textual.widgets import Button, Input
 
-from bt_music_remote import browser_session, tui
-from bt_music_remote.library_fetch import Collection
-from bt_music_remote.ytmusic import MusicItem, MusicItemType
+from ytmusic_connect import browser_session, tui
+from ytmusic_connect.library_fetch import Collection
+from ytmusic_connect.ytmusic import MusicItem, MusicItemType
 
 
 def item(title, key, kind=MusicItemType.SONG, available=True):
@@ -17,7 +17,7 @@ def item(title, key, kind=MusicItemType.SONG, available=True):
 
 
 def snapshot(new=False):
-    from bt_music_remote import online
+    from ytmusic_connect import online
     a, b = item('Alpha', 'abcdefghijk'), item('Beta', '12345678901')
     missing = item('Unavailable', 'abcdefghijl', available=False)
     sections = {
@@ -45,10 +45,10 @@ def app(monkeypatch):
     marker = browser_session._marker()
     marker.parent.mkdir(parents=True)
     marker.write_text('a' * 64)
-    from bt_music_remote import online
+    from ytmusic_connect import online
     monkeypatch.setattr(online, 'cached', lambda: snapshot())
     monkeypatch.setattr(online, 'sync', Mock(side_effect=browser_session.SignInRequired('Expired')))
-    return tui.BtMusicApp()
+    return tui.YTMusicConnectApp()
 
 
 def test_library_without_device_expired_session_and_recovery(app):
@@ -76,7 +76,7 @@ def test_library_without_device_expired_session_and_recovery(app):
 
 
 def test_live_refresh_does_not_block_or_move_selection_and_queue_uses_cache(app, monkeypatch):
-    from bt_music_remote import online
+    from ytmusic_connect import online
     gate = Event()
     calls = []
 
@@ -115,7 +115,7 @@ def test_live_refresh_does_not_block_or_move_selection_and_queue_uses_cache(app,
 
 
 def test_periodic_refresh_preserves_search_and_failure_keeps_cache(app, monkeypatch):
-    from bt_music_remote import online
+    from ytmusic_connect import online
     monkeypatch.setattr(online, 'INTERVAL', 0.15)
     sync = Mock(side_effect=browser_session.SessionError('Offline'))
     monkeypatch.setattr(online, 'sync', sync)

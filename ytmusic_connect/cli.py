@@ -1,4 +1,4 @@
-"""Command-line interface for bt_music_remote."""
+"""Command-line interface for ytmusic_connect."""
 from pathlib import Path
 
 import click
@@ -167,8 +167,8 @@ def yt_auth_cmd(open_browser):
         raise click.ClickException(str(exc)) from exc
     if config.client_id is None or config.client_secret is None:
         raise click.ClickException(
-            "YouTube Music OAuth requires client_id and client_secret. Set BT_MUSIC_YT_CLIENT_ID "
-            "and BT_MUSIC_YT_CLIENT_SECRET, or add them to [ytmusic] in the user config."
+            "YouTube Music OAuth requires client_id and client_secret. Set YTMUSIC_CONNECT_YT_CLIENT_ID "
+            "and YTMUSIC_CONNECT_YT_CLIENT_SECRET, or add them to [ytmusic] in the user config."
         )
     ensure_config_directory(config)
     try:
@@ -206,7 +206,7 @@ def library_cmd(action, details):
             if snapshot:
                 click.echo(snapshot.report())
             elif session.enabled():
-                click.echo('No cache yet. Run bt-music library sync.')
+                click.echo('No cache yet. Run ytmusic-connect library sync.')
             else:
                 click.echo(online.LOGIN)
         elif action == 'check':

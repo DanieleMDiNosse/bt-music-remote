@@ -7,9 +7,9 @@ from types import SimpleNamespace
 import pytest
 from click.testing import CliRunner
 
-from bt_music_remote import cli, tui, ytmusic
-from bt_music_remote.devices import Device
-from bt_music_remote.ytmusic import MusicItem, MusicItemType, YTMusicError, YTMusicService
+from ytmusic_connect import cli, tui, ytmusic
+from ytmusic_connect.devices import Device
+from ytmusic_connect.ytmusic import MusicItem, MusicItemType, YTMusicError, YTMusicService
 
 
 def test_queues_survive_restart_for_the_same_identity_only(monkeypatch):
@@ -31,7 +31,7 @@ def test_queues_survive_restart_for_the_same_identity_only(monkeypatch):
             target = f'192.0.2.1:{port}'
             device = Device(target, 'device', '192.0.2.1', f'adb:{identity}')
             monkeypatch.setattr(tui, 'adb_connect', lambda c, h: device)
-            app = tui.BtMusicApp(ip_hint=target)
+            app = tui.YTMusicConnectApp(ip_hint=target)
             async with app.run_test() as pilot:
                 # The screen is on the stack before its saved queue has loaded.
                 assert app._connect_task is not None
@@ -51,7 +51,7 @@ def test_queues_survive_restart_for_the_same_identity_only(monkeypatch):
 
 
 def test_queue_store_rejects_malformed_items(tmp_path):
-    from bt_music_remote.queue import read_queue, write_queue
+    from ytmusic_connect.queue import read_queue, write_queue
     path = tmp_path / 'queue.json'
     write_queue(path, [MusicItem(MusicItemType.VIDEO, 'Title', video_id='bad')])
     assert read_queue(path).items == []
@@ -68,7 +68,7 @@ def test_catalogue_deadline_does_not_wait_for_a_slow_read(monkeypatch):
 
 
 def test_diagnostics_rotate_without_raw_payload(tmp_path):
-    from bt_music_remote.diagnostics import diagnostics, log_failure
+    from ytmusic_connect.diagnostics import diagnostics, log_failure
     path = tmp_path / 'events.log'
     with diagnostics(path, max_bytes=130):
         for _ in range(10):
@@ -96,7 +96,7 @@ def test_android_long_max_sentinels_are_not_real_timestamps():
 
 def test_background_metadata_stops_after_quit(monkeypatch, tmp_path):
     from threading import Event
-    from bt_music_remote.takeout import TakeoutLibrary
+    from ytmusic_connect.takeout import TakeoutLibrary
 
     library = TakeoutLibrary(tmp_path / 'library.sqlite')
     monkeypatch.setattr(TakeoutLibrary, 'available', True)
@@ -112,7 +112,7 @@ def test_background_metadata_stops_after_quit(monkeypatch, tmp_path):
         release.wait(2)
 
     async def run():
-        app = tui.BtMusicApp(takeout_library=library, ytmusic_service=SimpleNamespace(song_metadata_sync=resolve))
+        app = tui.YTMusicConnectApp(takeout_library=library, ytmusic_service=SimpleNamespace(song_metadata_sync=resolve))
         try:
             async with app.run_test():
                 assert await asyncio.to_thread(started.wait, 1)
@@ -125,6 +125,6 @@ def test_background_metadata_stops_after_quit(monkeypatch, tmp_path):
 
 def test_version_agrees_with_manifest():
     import tomllib
-    from bt_music_remote import __version__
+    from ytmusic_connect import __version__
     assert tomllib.loads(Path('pyproject.toml').read_text())['project']['version'] == __version__ == '0.2.0'
     assert __version__ in CliRunner().invoke(cli.main, ['--version']).output

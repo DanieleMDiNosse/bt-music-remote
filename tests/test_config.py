@@ -4,7 +4,7 @@ from unittest.mock import ANY
 
 import pytest
 
-from bt_music_remote.config import (
+from ytmusic_connect.config import (
     ConfigurationError,
     YTMusicConfig,
     default_device_aliases_path,
@@ -13,7 +13,7 @@ from bt_music_remote.config import (
     save_device_aliases,
     secure_oauth_file,
 )
-from bt_music_remote.ytmusic import (
+from ytmusic_connect.ytmusic import (
     YTMusicAuthenticationRequired,
     create_ytmusic_api,
 )
@@ -41,8 +41,8 @@ def test_config_resolves_relative_oauth_path_and_env_overrides(tmp_path: Path) -
     config = load_ytmusic_config(
         config_path=config_path,
         environ={
-            "BT_MUSIC_YT_CLIENT_ID": "environment-id",
-            "BT_MUSIC_YT_CLIENT_SECRET": "environment-secret",
+            "YTMUSIC_CONNECT_YT_CLIENT_ID": "environment-id",
+            "YTMUSIC_CONNECT_YT_CLIENT_SECRET": "environment-secret",
         },
     )
 
@@ -141,7 +141,7 @@ def test_device_aliases_persist_by_adb_serial_and_drop_blank_values(tmp_path: Pa
 def test_device_aliases_use_the_same_xdg_config_directory_as_oauth_settings(tmp_path: Path) -> None:
     aliases_path = default_device_aliases_path(environ={"XDG_CONFIG_HOME": str(tmp_path)})
 
-    assert aliases_path == tmp_path / "bt-music-remote" / "device_aliases.json"
+    assert aliases_path == tmp_path / "ytmusic-connect" / "device_aliases.json"
 
 
 def test_invalid_device_aliases_file_reports_a_configuration_error(tmp_path: Path) -> None:

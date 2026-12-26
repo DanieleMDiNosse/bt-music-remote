@@ -4,8 +4,8 @@ from unittest.mock import Mock
 import pytest
 from ytmusicapi import YTMusic
 
-from bt_music_remote.library_fetch import Collection, fetch
-from bt_music_remote.ytmusic import MusicItem, MusicItemType
+from ytmusic_connect.library_fetch import Collection, fetch
+from ytmusic_connect.ytmusic import MusicItem, MusicItemType
 
 FIRST = {'title': 'First', 'videoId': 'abcdefghijk'}
 SECOND = {'title': 'Second', 'videoId': '9876543210_'}

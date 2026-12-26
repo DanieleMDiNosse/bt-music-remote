@@ -90,7 +90,7 @@ class _Snapshot:
 def default_takeout_database_path() -> Path:
     """Return the user-local static-library database path without creating it."""
     data_home = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share"))
-    return data_home / "bt-music-remote" / "takeout" / "library.sqlite"
+    return data_home / "ytmusic-connect" / "takeout" / "library.sqlite"
 
 
 def default_takeout_metadata_database_path(database: Path | None = None) -> Path:

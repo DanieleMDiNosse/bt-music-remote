@@ -22,7 +22,7 @@ CONFIRM_AFTER = 10 * 60
 ROOTS = {'songs': 'Songs', 'liked': 'Liked songs', 'albums': 'Saved albums',
          'artists': 'Library artists', 'subscriptions': 'Followed artists',
          'uploads': 'Uploads', 'playlists': 'Playlists'}
-LOGIN = 'Run bt-music library login in a private terminal.'
+LOGIN = 'Run ytmusic-connect library login in a private terminal.'
 
 
 @dataclass

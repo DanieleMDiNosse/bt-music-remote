@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Textual-based terminal interface for bt-music-remote.
+"""Textual-based terminal interface for ytmusic-connect.
 
 A keyboard-driven terminal application that connects to an Android device
 over ADB Wi-Fi and provides media playback controls.
 
 Usage::
 
-    python -m bt_music_remote.tui                  # start with device selector
-    python -m bt_music_remote.tui 192.168.1.25:5555  # connect directly
+    python -m ytmusic_connect.tui                  # start with device selector
+    python -m ytmusic_connect.tui 192.168.1.25:5555  # connect directly
 """
 
 from __future__ import annotations
@@ -141,7 +141,7 @@ class TuiAlreadyRunningError(RuntimeError):
 
 
 def _default_instance_lock_path() -> Path:
-    return Path.home() / ".cache" / "bt-music-remote" / "controller.lock"
+    return Path.home() / ".cache" / "ytmusic-connect" / "controller.lock"
 
 
 @contextmanager
@@ -158,7 +158,7 @@ def _single_instance_lock(lock_path: Path | None = None) -> Iterator[TextIO]:
             holder = lock_file.read().strip()
             detail = f" (PID {holder})" if holder.isdigit() else ""
             raise TuiAlreadyRunningError(
-                f"another bt-music-tui controller is already running{detail}"
+                f"another ytmusic controller is already running{detail}"
             ) from exc
         lock_file.seek(0)
         lock_file.truncate()
@@ -176,7 +176,7 @@ def _single_instance_lock(lock_path: Path | None = None) -> Iterator[TextIO]:
 class MusicScreen(Screen):
     """The local library is available even before pairing a phone."""
 
-    app: BtMusicApp
+    app: YTMusicConnectApp
 
     def action_sync_online(self) -> None:
         self.app.start_library_sync(manual=True)
@@ -313,7 +313,7 @@ class DeviceScreen(MusicScreen):
     def compose(self) -> ComposeResult:
         yield Header()
         with Vertical(id='device-intro'):
-            yield Label('◉  BT MUSIC', classes='title')
+            yield Label('◉  YTMUSIC', classes='title')
             if self.ip_hint:
                 yield Label(f"[dim]Auto-connecting to {self.ip_hint}...[/dim]", id="scanning")
             else:
@@ -793,7 +793,7 @@ class MainScreen(MusicScreen, PlaybackController):
 
     def compose(self) -> ComposeResult:
         with Horizontal(id="visual-nav"):
-            yield Label('◉  BT MUSIC', id='wordmark')
+            yield Label('◉  YTMUSIC', id='wordmark')
             yield Button('1  Horizon', id='nav-horizon', classes='nav-button', compact=True)
             yield Button('2  Vinyl', id='nav-vinyl', classes='nav-button', compact=True)
             yield Button('f  Focus', id='nav-focus', classes='nav-button', compact=True)
@@ -1105,7 +1105,7 @@ class MainScreen(MusicScreen, PlaybackController):
             # Sample Android's elapsed clock in the same round trip as the
             # position. Missing /proc access must not mask a failed dumpsys.
             command = ["shell", "dumpsys", "media_session", "&&",
-                       r'{ printf "\nBT_MUSIC_UPTIME="; cat /proc/uptime 2>/dev/null || :; }']
+                       r'{ printf "\nYTMUSIC_CONNECT_UPTIME="; cat /proc/uptime 2>/dev/null || :; }']
             try:
                 raw = await asyncio.to_thread(client.run, command)
             except subprocess.TimeoutExpired:
@@ -1230,7 +1230,7 @@ class MainScreen(MusicScreen, PlaybackController):
         except YTMusicOAuthRequestRejected:
             state.message = 'YouTube rejected account access. Esc: return to your library.'
         except YTMusicAuthenticationRequired:
-            state.message = 'Sign-in required. Configure account access and run bt-music yt-auth.'
+            state.message = 'Sign-in required. Configure account access and run ytmusic-connect yt-auth.'
         except Exception as exc:
             log_failure('saved albums', exc)
             state.message = 'Saved albums unavailable. Press Esc and reopen to retry.'
@@ -1240,9 +1240,9 @@ class MainScreen(MusicScreen, PlaybackController):
     def _takeout_notice(self) -> str:
         library = self.app.takeout_library
         if not library.available:
-            return 'No Takeout snapshot. Press s or run bt-music import-takeout <zip-or-folder>.'
+            return 'No Takeout snapshot. Press s or run ytmusic-connect import-takeout <zip-or-folder>.'
         if not getattr(library, "compatible", True):
-            return 'Takeout snapshot is outdated. Press s or run bt-music import-takeout.'
+            return 'Takeout snapshot is outdated. Press s or run ytmusic-connect import-takeout.'
         return ''
 
     async def action_open_library(self, *, reveal: bool = True) -> None:
@@ -2029,10 +2029,10 @@ ControlScreen = MainScreen
 
 # ── Application root ──────────────────────────────────────────
 
-class BtMusicApp(App):
+class YTMusicConnectApp(App):
     """Keyboard-driven terminal app for remote music control."""
 
-    TITLE = "bt-music-remote"
+    TITLE = "ytmusic-connect"
 
     SCREENS = {
         "connect": DeviceScreen,  # type: ignore[dict-item]
@@ -2149,7 +2149,7 @@ class BtMusicApp(App):
             self._publish_library(snapshot)
             self._library_feedback(snapshot.summary)
         except browser_session.SignInRequired:
-            self._library_feedback('Sign in: bt-music library login')
+            self._library_feedback('Sign in: ytmusic-connect library login')
         except browser_session.SessionError as exc:
             self._library_feedback(str(exc))
         except Exception as exc:
@@ -2202,7 +2202,7 @@ def start(ip: str | None = None, *, lock_path: Path | None = None) -> None:
         ip: Optional IP host to auto-connect.
     """
     with _single_instance_lock(lock_path), diagnostics():
-        app = BtMusicApp(ip_hint=ip)
+        app = YTMusicConnectApp(ip_hint=ip)
         if not isinstance(app, App):
             raise RuntimeError("Failed to create app")
         app.run()

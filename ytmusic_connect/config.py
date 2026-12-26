@@ -1,4 +1,4 @@
-"""User-local configuration for bt-music-remote.
+"""User-local configuration for ytmusic-connect.
 
 Configuration and OAuth tokens live outside the repository by default so that
 catalogue browsing can remain unauthenticated while personal Library access is
@@ -13,11 +13,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping
 
-APP_NAME = "bt-music-remote"
-CONFIG_ENV = "BT_MUSIC_CONFIG_FILE"
-OAUTH_FILE_ENV = "BT_MUSIC_YT_OAUTH_FILE"
-CLIENT_ID_ENV = "BT_MUSIC_YT_CLIENT_ID"
-CLIENT_SECRET_ENV = "BT_MUSIC_YT_CLIENT_SECRET"
+APP_NAME = "ytmusic-connect"
+CONFIG_ENV = "YTMUSIC_CONNECT_CONFIG_FILE"
+OAUTH_FILE_ENV = "YTMUSIC_CONNECT_YT_OAUTH_FILE"
+CLIENT_ID_ENV = "YTMUSIC_CONNECT_YT_CLIENT_ID"
+CLIENT_SECRET_ENV = "YTMUSIC_CONNECT_YT_CLIENT_SECRET"
 
 
 class ConfigurationError(RuntimeError):

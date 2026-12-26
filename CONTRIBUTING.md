@@ -1,4 +1,4 @@
-# Contributing to bt-music-remote
+# Contributing to ytmusic-connect
 
 [README](README.md) · [Changelog](CHANGELOG.md) · [Rights and permissions](LICENSE)
 
@@ -6,7 +6,7 @@ These instructions are for authorized collaborators. Work on a focused branch an
 
 ## Report a problem
 
-Include the expected and actual behavior, the shortest sequence of keys or commands that reproduces it, the Linux distribution, Python version, terminal dimensions and `.venv/bin/bt-music --version`. For a connection or playback problem, include the Android and Android Debug Bridge (ADB) versions, wired versus wireless, and whether Android reported playback.
+Include the expected and actual behavior, the shortest sequence of keys or commands that reproduces it, the Linux distribution, Python version, terminal dimensions and `.venv/bin/ytmusic-connect --version`. For a connection or playback problem, include the Android and Android Debug Bridge (ADB) versions, wired versus wireless, and whether Android reported playback.
 
 Use synthetic examples. Do not attach browser headers, pairing codes, device identifiers, private titles, network addresses, raw media-session dumps, databases or Takeout archives. Report suspected security problems privately to the maintainer, not in a public issue.
 
@@ -18,8 +18,8 @@ Use Linux and Python 3.11 or later. From the project root:
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt -e '.[dev]'
 .venv/bin/python -m pip check
-.venv/bin/bt-music --help
-.venv/bin/bt-music-tui --help
+.venv/bin/ytmusic-connect --help
+.venv/bin/ytmusic --help
 ```
 
 The project metadata and entry points live in `pyproject.toml`. `requirements.txt` pins the tested dependencies, including pytest and Ruff. Use the project's Ruff executable: default rule sets can change between versions. When updating dependencies, regenerate the file with the command in its header and review the resulting diff.
@@ -27,27 +27,28 @@ The project metadata and entry points live in `pyproject.toml`. `requirements.tx
 ## Before submitting
 
 ```bash
-.venv/bin/ruff check bt_music_remote tests
-ADB_PATH=/bin/false BT_MUSIC_OFFLINE_ART=1 .venv/bin/python -m pytest -q
+.venv/bin/ruff check ytmusic_connect tests
+ADB_PATH=/bin/false YTMUSIC_CONNECT_OFFLINE_ART=1 .venv/bin/python -m pytest -q
 .venv/bin/python -m pip wheel --no-deps . -w dist
 git diff --check
 ```
 
 The [GitHub Actions workflow](.github/workflows/checks.yml) builds and installs a wheel, checks both entry points, runs Ruff and executes the suite on Ubuntu with Python 3.11 and 3.13. Local test paths are redirected by [tests/conftest.py](tests/conftest.py). Keep device calls, the desktop keyring and network services simulated. Use temporary folders, including a separate Takeout inbox. Never use your personal library as a fixture.
 
-Add a regression test for behavior changes. For interface work, exercise the actual Textual screen with `app.run_test()` and inspect the rendered rows, focus, selection and outgoing commands, not just individual labels. For screenshots, use the same headless approach with fictional metadata, `BT_MUSIC_OFFLINE_ART=1` and no real device. Check the final image at README width.
+Add a regression test for behavior changes. For interface work, exercise the actual Textual screen with `app.run_test()` and inspect the rendered rows, focus, selection and outgoing commands, not just individual labels. For screenshots, use the same headless approach with fictional metadata, `YTMUSIC_CONNECT_OFFLINE_ART=1` and no real device. Check the final image at README width.
 
 ## Architecture
 
 | Responsibility | Start here |
 | --- | --- |
-| Command-line interface and Textual screens | [cli.py](bt_music_remote/cli.py), [tui.py](bt_music_remote/tui.py), [browser.py](bt_music_remote/browser.py) |
-| Discovery, pairing, connection and recovery | [devices.py](bt_music_remote/devices.py), [pairing.py](bt_music_remote/pairing.py), [connect.py](bt_music_remote/connect.py), [session.py](bt_music_remote/session.py) |
-| Android commands and observations | [client.py](bt_music_remote/client.py), [media.py](bt_music_remote/media.py), [monitor.py](bt_music_remote/monitor.py), [playback.py](bt_music_remote/playback.py) |
-| Queue order, persistence and playback decisions | [queue.py](bt_music_remote/queue.py), [controller.py](bt_music_remote/controller.py) |
-| Catalog and account library | [ytmusic.py](bt_music_remote/ytmusic.py), [browser_session.py](bt_music_remote/browser_session.py), [library_fetch.py](bt_music_remote/library_fetch.py), [online.py](bt_music_remote/online.py) |
-| Local imports | [takeout.py](bt_music_remote/takeout.py), [sync.py](bt_music_remote/sync.py) |
-| Artwork and listening views | [artwork.py](bt_music_remote/artwork.py), [visualizer.py](bt_music_remote/visualizer.py), [turntable.py](bt_music_remote/turntable.py), [horizon.py](bt_music_remote/horizon.py) |
+| Command-line interface and Textual screens | [cli.py](ytmusic_connect/cli.py), [tui.py](ytmusic_connect/tui.py), [browser.py](ytmusic_connect/browser.py) |
+| Discovery, pairing, connection and recovery | [devices.py](ytmusic_connect/devices.py), [pairing.py](ytmusic_connect/pairing.py), [connect.py](ytmusic_connect/connect.py), [session.py](ytmusic_connect/session.py) |
+| Android commands and observations | [client.py](ytmusic_connect/client.py), [media.py](ytmusic_connect/media.py), [monitor.py](ytmusic_connect/monitor.py), [playback.py](ytmusic_connect/playback.py) |
+| Queue order, persistence and playback decisions | [queue.py](ytmusic_connect/queue.py), [controller.py](ytmusic_connect/controller.py) |
+| Catalog and account library | [ytmusic.py](ytmusic_connect/ytmusic.py), [browser_session.py](ytmusic_connect/browser_session.py), [library_fetch.py](ytmusic_connect/library_fetch.py), [online.py](ytmusic_connect/online.py) |
+| Local imports | [takeout.py](ytmusic_connect/takeout.py), [sync.py](ytmusic_connect/sync.py) |
+| Artwork and listening views | [artwork.py](ytmusic_connect/artwork.py), [visualizer.py](ytmusic_connect/visualizer.py), [turntable.py](ytmusic_connect/turntable.py), [horizon.py](ytmusic_connect/horizon.py) |
+| Winamp-style Tkinter desktop GUI | [gui/app.py](ytmusic_connect/gui/app.py), [gui/controller.py](ytmusic_connect/gui/controller.py), [gui/winamp_deck.py](ytmusic_connect/gui/winamp_deck.py), [gui/panels.py](ytmusic_connect/gui/panels.py) |
 
 ### Behavioral boundaries
 

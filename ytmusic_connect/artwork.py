@@ -117,7 +117,7 @@ def fallback_sleeve(index: int) -> Sleeve:
     return Sleeve(tuple(tuple(pixel(x, y) for x in range(SIZE)) for y in range(SIZE)))
 
 
-def load_sleeve(path: Path) -> Sleeve:
+def load_sleeve(path: Path, *, size: int = SIZE) -> Sleeve:
     """Decode only a local PNG/JPEG, without passing a path to magick."""
     limit = 12 * 1024 * 1024
     try:
@@ -129,22 +129,23 @@ def load_sleeve(path: Path) -> Sleeve:
         raise ValueError('Cannot read the selected cover.') from None
     if len(data) > limit:
         raise ValueError('Cover exceeds the 12 MiB limit.')
-    return decode_sleeve(data)
+    return decode_sleeve(data, size=size)
 
 
-def decode_sleeve(data: bytes) -> Sleeve:
+def decode_sleeve(data: bytes, *, size: int = SIZE) -> Sleeve:
     if data.startswith(b'\x89PNG\r\n\x1a\n'):
         fmt = 'png'
     elif data.startswith(b'\xff\xd8\xff'):
         fmt = 'jpeg'
     else:
         raise ValueError('Choose a PNG or JPEG cover.')
-    size = f'{SIZE}x{SIZE}'
+    target_size = max(1, min(512, int(size)))
+    dims = f'{target_size}x{target_size}'
     try:
         output = subprocess.run(
             ['magick', '-limit', 'memory', '64MiB', '-limit', 'map', '64MiB', '-limit', 'disk', '0',
              '-limit', 'width', '8192', '-limit', 'height', '8192', f'{fmt}:-[0]', '-auto-orient',
-             '-resize', size+'^', '-gravity', 'center', '-extent', size, '-background', INK,
+             '-resize', dims+'^', '-gravity', 'center', '-extent', dims, '-background', INK,
              '-alpha', 'remove', '-colorspace', 'sRGB', '-depth', '8', 'rgb:-'],
             input=data, stderr=subprocess.DEVNULL, stdout=subprocess.PIPE, timeout=5, check=True,
         ).stdout
@@ -152,10 +153,10 @@ def decode_sleeve(data: bytes) -> Sleeve:
         raise ValueError('Custom covers require ImageMagick 7 (magick).') from None
     except (OSError, subprocess.SubprocessError):
         raise ValueError('Cover could not be decoded within the image limits.') from None
-    if len(output) != SIZE * SIZE * 3:
+    if len(output) != target_size * target_size * 3:
         raise ValueError('Unexpected cover dimensions.')
     pixels = ['#' + output[i:i+3].hex() for i in range(0, len(output), 3)]
-    return Sleeve(tuple(tuple(pixels[j:j+SIZE]) for j in range(0, len(pixels), SIZE)))
+    return Sleeve(tuple(tuple(pixels[j:j+target_size]) for j in range(0, len(pixels), target_size)))
 
 
 def public_image(url: str | None) -> bool:
@@ -166,7 +167,11 @@ def public_image(url: str | None) -> bool:
     except ValueError:
         return False
     return parts.scheme == 'https' and parts.netloc in {
-        'i.ytimg.com', 'lh3.googleusercontent.com', 'lh3.google.com', 'yt3.ggpht.com',
+        'i.ytimg.com',
+        'lh3.googleusercontent.com',
+        'lh3.google.com',
+        'yt3.ggpht.com',
+        'yt3.googleusercontent.com',
     }
 
 
@@ -192,7 +197,7 @@ def _download(url: str) -> bytes | None:
         return None
 
 
-def load_track_cover(item: MusicItem) -> Sleeve | None:
+def load_track_cover(item: MusicItem, *, size: int = SIZE) -> Sleeve | None:
     """Called in a worker only after Android has confirmed a catalogue track."""
     key = item.video_id
     if not is_youtube_video_id(key) or not shutil.which('magick'):
@@ -201,9 +206,19 @@ def load_track_cover(item: MusicItem) -> Sleeve | None:
     for suffix in ('png', 'jpg', 'jpeg'):
         path = directory / f'{key}.{suffix}'
         if path.is_file():
-            return load_sleeve(path)
-    if os.environ.get('BT_MUSIC_OFFLINE_ART') == '1':
+            return load_sleeve(path, size=size)
+    if os.environ.get('YTMUSIC_CONNECT_OFFLINE_ART') == '1':
         return None
-    url = item.thumbnail_url or f'https://i.ytimg.com/vi/{key}/hqdefault.jpg'
-    data = _download(url) if public_image(url) else None
-    return decode_sleeve(data) if data else None
+    fallback_url = f'https://i.ytimg.com/vi/{key}/hqdefault.jpg'
+    candidates = [item.thumbnail_url, fallback_url] if item.thumbnail_url and item.thumbnail_url != fallback_url else [fallback_url]
+    for url in candidates:
+        if not public_image(url):
+            continue
+        data = _download(url)
+        if not data:
+            continue
+        try:
+            return decode_sleeve(data, size=size)
+        except ValueError:
+            continue
+    return None

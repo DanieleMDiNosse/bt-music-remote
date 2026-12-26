@@ -8,9 +8,9 @@ from zipfile import ZipFile
 import pytest
 from textual.widgets import Button, Label, Static
 
-from bt_music_remote import tui
-from bt_music_remote.takeout import TAKEOUT_DIRECTORY, TakeoutLibrary, import_takeout
-from bt_music_remote.ytmusic import (MusicItem, MusicItemType, YTMusicAuthenticationRequired,
+from ytmusic_connect import tui
+from ytmusic_connect.takeout import TAKEOUT_DIRECTORY, TakeoutLibrary, import_takeout
+from ytmusic_connect.ytmusic import (MusicItem, MusicItemType, YTMusicAuthenticationRequired,
                                     YTMusicError, YTMusicOAuthRequestRejected)
 
 
@@ -41,7 +41,7 @@ def sandbox(tmp_path, monkeypatch):
 
 
 def test_discover_folders_newest_first_skip_invalid_downloads(sandbox):
-    from bt_music_remote.sync import discover_exports
+    from ytmusic_connect.sync import discover_exports
     downloads, _ = sandbox
     a = export(downloads / 'old', 'old')
     b = export(downloads, 'new')
@@ -53,7 +53,7 @@ def test_discover_folders_newest_first_skip_invalid_downloads(sandbox):
 
 
 def test_localized_downloads_and_no_shell_evaluation(sandbox):
-    from bt_music_remote.sync import discover_exports
+    from ytmusic_connect.sync import discover_exports
     home = sandbox[0].parent
     config = home / 'config/user-dirs.dirs'
     config.parent.mkdir()
@@ -65,7 +65,7 @@ def test_localized_downloads_and_no_shell_evaluation(sandbox):
 
 
 def app_for(library):
-    return tui.BtMusicApp(takeout_library=library, ytmusic_service=SimpleNamespace(song_metadata_sync=lambda _: None))
+    return tui.YTMusicConnectApp(takeout_library=library, ytmusic_service=SimpleNamespace(song_metadata_sync=lambda _: None))
 
 
 def test_saved_albums_are_on_demand_and_separate_from_takeout(sandbox):
@@ -192,7 +192,7 @@ def test_choose_between_exports_and_ignore_non_zip_download(sandbox):
 
 
 def test_zip_discovery_and_confirmed_differential_update(sandbox, monkeypatch):
-    from bt_music_remote import sync
+    from ytmusic_connect import sync
     from textual.widgets import Select
     downloads, library = sandbox
     inbox = downloads.parent / 'project/zip/takeouts'
@@ -237,7 +237,7 @@ def test_zip_discovery_and_confirmed_differential_update(sandbox, monkeypatch):
 
 
 def test_archive_scan_reuses_digests_but_not_for_replaced_zips(sandbox, monkeypatch):
-    from bt_music_remote import sync
+    from ytmusic_connect import sync
     inbox = sync.PROJECT_TAKEOUTS
     inbox.mkdir(parents=True)
     first, second = inbox / 'first.zip', inbox / 'second.zip'

@@ -116,7 +116,7 @@ def _normalized_title(title: str) -> str:
 
 def _parse_media_session(raw: str, *, title_hint: str | None = None) -> TrackInfo | None:
     """Extract track fields, preferring a session Android marks as playing."""
-    uptime = re.search(r"\nBT_MUSIC_UPTIME=(\d{1,12}(?:\.\d+)?)(?: [\d.]+)?\s*\Z", raw)
+    uptime = re.search(r"\nYTMUSIC_CONNECT_UPTIME=(\d{1,12}(?:\.\d+)?)(?: [\d.]+)?\s*\Z", raw)
     sampled_uptime_s = float(uptime.group(1)) if uptime else None
     blocks = re.split(r"(?m)^(?=[ \t]*Session\s+#\d+:)", raw)
     if len(blocks) == 1:

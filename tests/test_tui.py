@@ -12,13 +12,13 @@ from textual.containers import Container, Horizontal
 from textual.geometry import Region
 from textual.widgets import Button, Input, Label
 
-from bt_music_remote import tui
-from bt_music_remote.browser import BrowserState, BrowserViewType
-from bt_music_remote.connect import connect
-from bt_music_remote.config import load_device_aliases
-from bt_music_remote.devices import Device
-from bt_music_remote.takeout import TakeoutLibrary
-from bt_music_remote.ytmusic import (
+from ytmusic_connect import tui
+from ytmusic_connect.browser import BrowserState, BrowserViewType
+from ytmusic_connect.connect import connect
+from ytmusic_connect.config import load_device_aliases
+from ytmusic_connect.devices import Device
+from ytmusic_connect.takeout import TakeoutLibrary
+from ytmusic_connect.ytmusic import (
     MusicItem,
     MusicItemType,
     MusicSection,
@@ -45,7 +45,7 @@ def test_connect_preserves_an_explicit_adb_port() -> None:
 def test_tui_main_passes_an_optional_target_to_the_app(monkeypatch) -> None:
     calls = []
     monkeypatch.setattr(tui, "start", calls.append)
-    monkeypatch.setattr(sys, "argv", ["bt-music-tui", "192.168.1.50:4444"])
+    monkeypatch.setattr(sys, "argv", ["ytmusic", "192.168.1.50:4444"])
 
     tui.main()
 
@@ -53,8 +53,8 @@ def test_tui_main_passes_an_optional_target_to_the_app(monkeypatch) -> None:
 
 
 def test_tui_refuses_a_second_controller_instance(monkeypatch, tmp_path) -> None:
-    lock_path = tmp_path / "bt-music-remote.lock"
-    monkeypatch.setattr(tui, "BtMusicApp", lambda **_: pytest.fail("second app was constructed"))
+    lock_path = tmp_path / "ytmusic-connect.lock"
+    monkeypatch.setattr(tui, "YTMusicConnectApp", lambda **_: pytest.fail("second app was constructed"))
 
     with tui._single_instance_lock(lock_path):
         with pytest.raises(tui.TuiAlreadyRunningError):
@@ -62,11 +62,11 @@ def test_tui_refuses_a_second_controller_instance(monkeypatch, tmp_path) -> None
 
 
 def test_tui_instance_lock_is_exclusive_between_processes_and_released(tmp_path) -> None:
-    lock_path = tmp_path / "bt-music-remote.lock"
+    lock_path = tmp_path / "ytmusic-connect.lock"
     child_code = """
 import sys
 from pathlib import Path
-from bt_music_remote.tui import TuiAlreadyRunningError, _single_instance_lock
+from ytmusic_connect.tui import TuiAlreadyRunningError, _single_instance_lock
 
 try:
     with _single_instance_lock(Path(sys.argv[1])):
@@ -97,7 +97,7 @@ def test_tui_main_reports_an_existing_controller_without_a_traceback(monkeypatch
         "start",
         lambda _target: (_ for _ in ()).throw(tui.TuiAlreadyRunningError("already running")),
     )
-    monkeypatch.setattr(sys, "argv", ["bt-music-tui"])
+    monkeypatch.setattr(sys, "argv", ["ytmusic"])
 
     with pytest.raises(SystemExit) as exc_info:
         tui.main()
@@ -203,7 +203,7 @@ def test_main_screen_search_accepts_text_renders_results_and_launches_song(monke
     monkeypatch.setattr(tui, "media_open_youtube_music_track", lambda _client, video_id: launched.append(video_id))
 
     async def run() -> None:
-        app = tui.BtMusicApp(ytmusic_service=FakeYTMusicService())
+        app = tui.YTMusicConnectApp(ytmusic_service=FakeYTMusicService())
         app._device = _device()
         async with app.run_test(size=(100, 30)) as pilot:
             await app.push_screen("control")
@@ -233,7 +233,7 @@ def test_help_opens_with_contextual_sections_and_escape_restores_browser_selecti
     monkeypatch.setattr(tui, "discover_local", lambda _: [])
 
     async def run() -> None:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         async with app.run_test(size=(100, 30)) as pilot:
             await app.push_screen("control")
             browser = cast(tui.MainScreen, app.screen)
@@ -289,7 +289,7 @@ def test_main_navigation_opens_home_and_explains_missing_local_library(monkeypat
     monkeypatch.setattr(tui, "discover_local", lambda _: [])
 
     async def run() -> None:
-        app = tui.BtMusicApp(
+        app = tui.YTMusicConnectApp(
             ytmusic_service=FakeYTMusicService(),
             takeout_library=MissingTakeoutLibrary(),
         )
@@ -344,7 +344,7 @@ def test_application_start_enriches_missing_takeout_metadata_in_the_background(m
     monkeypatch.setattr(tui, "discover_local", lambda _: [])
 
     async def run() -> None:
-        app = tui.BtMusicApp(
+        app = tui.YTMusicConnectApp(
             ytmusic_service=FakeYTMusicService(),
             takeout_library=FakeTakeoutLibrary(),
         )
@@ -376,7 +376,7 @@ def test_queue_adds_selected_song_and_n_launches_the_queued_track(monkeypatch) -
     monkeypatch.setattr(tui, "media_next_track", lambda _client: native_next_calls.append(_client))
 
     async def run() -> None:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)) as pilot:
             await app.push_screen("control")
@@ -416,7 +416,7 @@ def test_queue_view_shows_pending_count_and_positions(monkeypatch) -> None:
     monkeypatch.setattr(tui, "discover_local", lambda _: [])
 
     async def run() -> tuple[str, list[str]]:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
@@ -454,7 +454,7 @@ def test_queue_reorders_pending_items_in_both_directions_and_keeps_selection(mon
     monkeypatch.setattr(tui, "discover_local", lambda _: [])
 
     async def run() -> tuple[list[MusicItem], int]:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
             screen = cast(tui.MainScreen, app.screen)
@@ -498,7 +498,7 @@ def test_queue_reorder_rejects_active_boundaries_and_non_queue_views(monkeypatch
     monkeypatch.setattr(tui, "discover_local", lambda _: [])
 
     async def run() -> tuple[list[MusicItem], list[str]]:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
             screen = cast(tui.MainScreen, app.screen)
@@ -541,7 +541,7 @@ def test_queue_reorder_and_removal_without_active_row_stay_within_queue(monkeypa
     monkeypatch.setattr(tui, "discover_local", lambda _: [])
 
     async def run() -> tuple[list[MusicItem], int]:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
             screen = cast(tui.MainScreen, app.screen)
@@ -579,7 +579,7 @@ def test_queue_removal_keeps_active_item_safe_and_updates_pending_count(monkeypa
     monkeypatch.setattr(tui, "discover_local", lambda _: [])
 
     async def run() -> tuple[list[MusicItem], str, str, list[MusicItem]]:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
             screen = cast(tui.MainScreen, app.screen)
@@ -621,7 +621,7 @@ def test_empty_queue_explains_that_it_is_local(monkeypatch) -> None:
     monkeypatch.setattr(tui, "discover_local", lambda _: [])
 
     async def run() -> str:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
@@ -660,7 +660,7 @@ def test_concurrent_queue_advances_launch_only_one_track(monkeypatch) -> None:
     monkeypatch.setattr(tui, "media_open_youtube_music_track", launch)
 
     async def run() -> tuple[list[MusicItem], list[bool]]:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
@@ -712,7 +712,7 @@ def test_failed_queue_launch_restores_item_and_releases_launch_guard(monkeypatch
     monkeypatch.setattr(tui, "media_open_youtube_music_track", launch)
 
     async def run() -> tuple[bool, bool, list[MusicItem], bool]:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
@@ -758,7 +758,7 @@ def test_queue_auto_advances_only_after_the_active_queued_track_is_seen_then_cha
     monkeypatch.setattr(tui, "media_open_youtube_music_track", lambda _client, video_id: launched.append(video_id))
 
     async def run() -> None:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
@@ -802,7 +802,7 @@ def test_manual_song_selection_detaches_active_queue_before_android_updates(monk
     )
 
     async def run() -> tuple[MusicItem | None, list[MusicItem], bool]:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
@@ -842,7 +842,7 @@ def test_collection_action_buttons_are_available_only_for_browsed_collections(mo
     monkeypatch.setattr(tui, "discover_local", lambda _: [])
 
     async def run() -> None:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         async with app.run_test(size=(100, 30)) as pilot:
             await app.push_screen("control")
             screen = cast(tui.MainScreen, app.screen)
@@ -879,7 +879,7 @@ def test_collection_add_button_enqueues_all_eligible_tracks_without_adb(monkeypa
     )
 
     async def run() -> tuple[list[MusicItem], str, str]:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         async with app.run_test(size=(100, 30)) as pilot:
             await app.push_screen("control")
             screen = cast(tui.MainScreen, app.screen)
@@ -927,7 +927,7 @@ def test_collection_add_skips_nonempty_malformed_video_ids_in_order(monkeypatch)
     )
 
     async def run() -> tuple[list[MusicItem], str, str]:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         async with app.run_test(size=(100, 30)) as pilot:
             await app.push_screen("control")
             screen = cast(tui.MainScreen, app.screen)
@@ -983,7 +983,7 @@ def test_collection_play_skips_nonempty_malformed_video_ids(monkeypatch) -> None
     )
 
     async def run() -> tuple[MusicItem | None, list[MusicItem], str]:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)) as pilot:
             await app.push_screen("control")
@@ -1028,7 +1028,7 @@ def test_malformed_selected_item_is_neither_queued_nor_launched(monkeypatch) -> 
     )
 
     async def run() -> tuple[list[MusicItem], str]:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
             screen = cast(tui.MainScreen, app.screen)
@@ -1071,7 +1071,7 @@ def test_malformed_queued_head_is_not_sent_to_android(monkeypatch) -> None:
     )
 
     async def run() -> tuple[bool, list[MusicItem], str]:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
@@ -1118,7 +1118,7 @@ def test_collection_play_button_launches_first_track_prepends_remaining_and_open
     )
 
     async def run() -> tuple[MusicItem | None, list[MusicItem], str, str, str]:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)) as pilot:
             await app.push_screen("control")
@@ -1167,7 +1167,7 @@ def test_collection_actions_leave_local_queue_and_adb_unchanged_when_no_tracks_a
     )
 
     async def run() -> tuple[list[MusicItem], list[str]]:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)) as pilot:
             await app.push_screen("control")
@@ -1211,7 +1211,7 @@ def test_queue_starts_after_the_current_android_track_changes_without_pressing_n
     monkeypatch.setattr(tui, "media_open_youtube_music_track", lambda _client, video_id: launched.append(video_id))
 
     async def run() -> None:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
@@ -1236,7 +1236,7 @@ def test_device_selector_mounts_a_visible_device_list(monkeypatch) -> None:
     monkeypatch.setattr(tui, "discover_local", lambda _: [])
 
     async def run() -> None:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         async with app.run_test() as pilot:
             await pilot.pause()
             assert app.screen.query_one("#devices-list") is not None
@@ -1253,7 +1253,7 @@ def test_device_selector_lays_out_multiple_devices_as_separate_rows(monkeypatch)
     monkeypatch.setattr(tui, "adb_devices", lambda _: devices)
 
     async def run() -> tuple[Region, Region]:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         async with app.run_test(size=(100, 30)) as pilot:
             await pilot.pause()
             first = app.screen.query_one("#device-1", Button)
@@ -1273,7 +1273,7 @@ def test_device_selector_replaces_stale_scan_results(monkeypatch, tmp_path) -> N
     monkeypatch.setattr(tui, "adb_devices", lambda _: next(results))
 
     async def run() -> list[str]:
-        app = tui.BtMusicApp(device_aliases_path=tmp_path / "device_aliases.json")
+        app = tui.YTMusicConnectApp(device_aliases_path=tmp_path / "device_aliases.json")
         async with app.run_test() as pilot:
             screen = cast(tui.DeviceScreen, app.screen)
             await screen.action_scan_devices()
@@ -1301,7 +1301,7 @@ def test_connected_device_alias_is_editable_persistent_and_reused_in_selector(mo
     monkeypatch.setattr(tui, "discover_local", lambda _: [])
 
     async def save_and_rescan() -> tuple[str, str]:
-        app = tui.BtMusicApp(device_aliases_path=aliases_path)
+        app = tui.YTMusicConnectApp(device_aliases_path=aliases_path)
         app._device = device
         async with app.run_test(size=(100, 30)) as pilot:
             await app.push_screen("control")
@@ -1362,7 +1362,7 @@ def test_selector_resolves_changed_mdns_port_and_shows_saved_offline_device(monk
     )
 
     async def run() -> tuple[str, str, bool]:
-        app = tui.BtMusicApp(device_aliases_path=aliases_path)
+        app = tui.YTMusicConnectApp(device_aliases_path=aliases_path)
         async with app.run_test(size=(100, 30)) as pilot:
             await pilot.pause()
             online = app.screen.query_one("#device-1", Button)
@@ -1398,7 +1398,7 @@ def test_control_actions_target_the_selected_device(monkeypatch) -> None:
     monkeypatch.setattr(tui, "discover_local", lambda _: [])
 
     async def run() -> None:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test() as pilot:
             await app.push_screen("control")
@@ -1431,7 +1431,7 @@ def test_selector_preserves_the_chosen_adb_serial(monkeypatch) -> None:
     monkeypatch.setattr(tui, "adb_connect", fake_connect)
 
     async def run() -> None:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         async with app.run_test() as pilot:
             await pilot.press("1")
             await pilot.pause()
@@ -1447,7 +1447,7 @@ def test_main_screen_shows_status_messages_in_a_visible_status_bar(monkeypatch) 
     monkeypatch.setattr(tui, "discover_local", lambda _: [])
 
     async def run() -> tuple[bool, str]:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
@@ -1491,7 +1491,7 @@ def test_refresh_shows_observed_android_playback_state(monkeypatch, raw: str, ex
     monkeypatch.setattr(tui, "discover_local", lambda _: [])
 
     async def run() -> str:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
@@ -1515,7 +1515,7 @@ def test_refresh_shows_no_active_media_when_android_has_no_session(monkeypatch) 
     monkeypatch.setattr(tui, "discover_local", lambda _: [])
 
     async def run() -> str:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
@@ -1539,7 +1539,7 @@ def test_refresh_shows_connection_error_when_adb_status_read_fails(monkeypatch) 
     monkeypatch.setattr(tui, "discover_local", lambda _: [])
 
     async def run() -> tuple[str, str]:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
@@ -1574,7 +1574,7 @@ def test_playback_request_waits_for_an_observed_android_state(monkeypatch) -> No
 
     async def run() -> tuple[str, str, bool, str | None]:
         nonlocal media_session
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
@@ -1623,7 +1623,7 @@ def test_direct_playback_request_stays_pending_for_a_different_playing_title(mon
     monkeypatch.setattr(tui, "media_open_youtube_music_track", lambda _client, _video_id: "intent sent")
 
     async def run() -> tuple[str, str, bool, str | None]:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
@@ -1684,7 +1684,7 @@ def test_direct_playback_adb_error_with_command_arguments_is_rendered_as_plain_t
     )
 
     async def run() -> str:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
@@ -1726,7 +1726,7 @@ def test_collection_playback_request_stays_pending_for_a_different_playing_title
     )
 
     async def run() -> tuple[str, bool, str | None]:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)) as pilot:
             await app.push_screen("control")
@@ -1772,7 +1772,7 @@ def test_paused_android_state_does_not_complete_a_pending_playback_request(monke
 
     async def run() -> tuple[str, str]:
         nonlocal media_session
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
@@ -1811,7 +1811,7 @@ def test_playback_request_is_not_confirmed_without_an_observed_playback_state(mo
     monkeypatch.setattr(tui, "media_open_youtube_music_track", lambda _client, _video_id: "intent sent")
 
     async def run() -> tuple[str, str]:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
@@ -1842,7 +1842,7 @@ def test_refresh_preserves_a_persistent_error_when_android_reports_no_media(monk
     monkeypatch.setattr(tui, "discover_local", lambda _: [])
 
     async def run() -> str:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
@@ -1871,7 +1871,7 @@ def test_manual_refresh_replaces_an_error_with_observed_android_playback(monkeyp
     monkeypatch.setattr(tui, "discover_local", lambda _: [])
 
     async def run() -> str:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
@@ -1893,7 +1893,7 @@ def test_home_error_is_visible_in_the_persistent_status_channel(monkeypatch) -> 
     monkeypatch.setattr(tui, "discover_local", lambda _: [])
 
     async def run() -> tuple[str, str]:
-        app = tui.BtMusicApp(ytmusic_service=FailingYTMusicService())
+        app = tui.YTMusicConnectApp(ytmusic_service=FailingYTMusicService())
         app._device = _device()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
@@ -1920,7 +1920,7 @@ def test_home_success_replaces_loading_status_with_a_completion_message(monkeypa
     monkeypatch.setattr(tui, "discover_local", lambda _: [])
 
     async def run() -> str:
-        app = tui.BtMusicApp(ytmusic_service=FakeYTMusicService())
+        app = tui.YTMusicConnectApp(ytmusic_service=FakeYTMusicService())
         app._device = _device()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
@@ -1949,7 +1949,7 @@ def test_refresh_converts_adb_milliseconds_to_seconds(monkeypatch) -> None:
     monkeypatch.setattr(tui, "discover_local", lambda _: [])
 
     async def run() -> tuple[str, float]:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test() as pilot:
             await app.push_screen("control")
@@ -1979,7 +1979,7 @@ def test_refresh_does_not_block_the_textual_event_loop(monkeypatch) -> None:
     monkeypatch.setattr(tui, "discover_local", lambda _: [])
 
     async def run() -> None:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test():
             await app.push_screen("control")
@@ -2006,7 +2006,7 @@ def test_control_layout_uses_the_viewport_and_keeps_controls_readable(monkeypatc
     monkeypatch.setattr(tui, "discover_local", lambda _: [])
 
     async def run() -> tuple[int, int, int, int, bool, str]:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)) as pilot:
             await app.push_screen("control")
@@ -2052,7 +2052,7 @@ def test_mouse_clicks_dispatch_transport_and_volume_actions(monkeypatch) -> None
     monkeypatch.setattr(tui, "discover_local", lambda _: [])
 
     async def run() -> None:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)) as pilot:
             await app.push_screen("control")
@@ -2088,7 +2088,7 @@ def test_mouse_click_selects_a_discovered_device(monkeypatch) -> None:
     monkeypatch.setattr(tui, "adb_connect", fake_connect)
 
     async def run() -> None:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         async with app.run_test(size=(100, 30)) as pilot:
             await pilot.pause()
             assert await pilot.click("#device-1")
@@ -2127,7 +2127,7 @@ def test_selecting_a_search_album_browses_tracks_without_launching_and_escape_re
     )
 
     async def run() -> None:
-        app = tui.BtMusicApp(ytmusic_service=FakeYTMusicService())
+        app = tui.YTMusicConnectApp(ytmusic_service=FakeYTMusicService())
         app._device = _device()
         async with app.run_test(size=(100, 30)) as pilot:
             await app.push_screen("control")
@@ -2169,7 +2169,7 @@ def test_selecting_a_search_playlist_browses_tracks_without_launching_and_escape
     monkeypatch.setattr(tui, "media_open_youtube_music_track", lambda _client, video_id: launched.append(video_id))
 
     async def run() -> None:
-        app = tui.BtMusicApp(ytmusic_service=FakeYTMusicService())
+        app = tui.YTMusicConnectApp(ytmusic_service=FakeYTMusicService())
         app._device = _device()
         async with app.run_test(size=(100, 30)) as pilot:
             await app.push_screen("control")
@@ -2223,7 +2223,7 @@ def test_selecting_a_takeout_album_browses_tracks_without_launching_and_escape_r
     monkeypatch.setattr(tui, "media_open_youtube_music_track", lambda _client, video_id: launched.append(video_id))
 
     async def run() -> None:
-        app = tui.BtMusicApp(takeout_library=FakeTakeoutLibrary())
+        app = tui.YTMusicConnectApp(takeout_library=FakeTakeoutLibrary())
         app._device = _device()
         async with app.run_test(size=(100, 30)) as pilot:
             await app.push_screen("control")
@@ -2277,7 +2277,7 @@ def test_selecting_a_takeout_playlist_browses_tracks_without_launching_and_escap
     monkeypatch.setattr(tui, "media_open_youtube_music_track", lambda _client, video_id: launched.append(video_id))
 
     async def run() -> None:
-        app = tui.BtMusicApp(takeout_library=FakeTakeoutLibrary())
+        app = tui.YTMusicConnectApp(takeout_library=FakeTakeoutLibrary())
         app._device = _device()
         async with app.run_test(size=(100, 30)) as pilot:
             await app.push_screen("control")
@@ -2325,7 +2325,7 @@ def test_queue_advances_when_android_track_metadata_differs_from_catalogue_title
     )
 
     async def run() -> None:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
@@ -2368,7 +2368,7 @@ def test_queue_does_not_advance_when_android_repeats_a_different_catalogue_title
     )
 
     async def run() -> None:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
@@ -2407,7 +2407,7 @@ def test_queue_hands_off_before_android_native_autoplay_at_track_end(monkeypatch
     )
 
     async def run() -> None:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
@@ -2448,7 +2448,7 @@ def test_queue_polling_does_not_postpone_an_existing_handoff_deadline(monkeypatc
     )
 
     async def run() -> None:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
@@ -2492,7 +2492,7 @@ def test_queue_stale_previous_position_cannot_immediately_skip_a_new_track(monke
     )
 
     async def run() -> None:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
@@ -2532,7 +2532,7 @@ def test_queue_does_not_handoff_while_the_active_track_is_paused(monkeypatch) ->
     )
 
     async def run() -> None:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
@@ -2577,7 +2577,7 @@ def test_queue_ignores_a_native_autoplay_title_before_the_requested_track(monkey
     )
 
     async def run() -> None:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
@@ -2620,7 +2620,7 @@ def test_queue_requires_a_stable_end_transition_after_the_track_has_played(monke
     )
 
     async def run() -> None:
-        app = tui.BtMusicApp()
+        app = tui.YTMusicConnectApp()
         app._device = _device()
         async with app.run_test(size=(100, 30)):
             await app.push_screen("control")
@@ -2710,7 +2710,7 @@ def test_local_takeout_library_browses_and_launches_a_saved_song(monkeypatch) ->
     )
 
     async def run() -> None:
-        app = tui.BtMusicApp(takeout_library=FakeTakeoutLibrary())
+        app = tui.YTMusicConnectApp(takeout_library=FakeTakeoutLibrary())
         app._device = _device()
         async with app.run_test(size=(100, 30)) as pilot:
             await app.push_screen("control")

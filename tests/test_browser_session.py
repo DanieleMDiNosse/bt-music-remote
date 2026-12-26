@@ -13,7 +13,7 @@ import secretstorage
 from ytmusicapi import YTMusic
 from ytmusicapi.auth.types import AuthType
 
-from bt_music_remote import browser_session as browser
+from ytmusic_connect import browser_session as browser
 
 HOST = "https://music.youtube.com"
 API = HOST + "/youtubei/v1/"
@@ -38,7 +38,7 @@ def test_no_opt_in_no_keyring_or_directory():
     assert not browser.enabled()
     with pytest.raises(browser.SignInRequired), browser.connect():
         pytest.fail("Connected without opt-in")
-    assert not (Path(os.environ["XDG_DATA_HOME"]) / "bt-music-remote/online").exists()
+    assert not (Path(os.environ["XDG_DATA_HOME"]) / "ytmusic-connect/online").exists()
 
 
 @pytest.fixture
@@ -52,7 +52,7 @@ def keyring(monkeypatch):
 
 @pytest.fixture
 def signed_in(keyring):
-    marker = Path(os.environ["XDG_DATA_HOME"]) / "bt-music-remote/online/enabled"
+    marker = Path(os.environ["XDG_DATA_HOME"]) / "ytmusic-connect/online/enabled"
     marker.parent.mkdir(parents=True)
     marker.write_text(sha256(b'@test').hexdigest())
     item = Mock()

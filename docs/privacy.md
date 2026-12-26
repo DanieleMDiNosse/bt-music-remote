@@ -12,7 +12,7 @@
 | Optional library sync | The app uses your browser session on `music.youtube.com` to verify the selected channel and read library metadata. It does not upload the Takeout export. |
 | Optional artwork | With ImageMagick 7 present, a confirmed track may trigger an anonymous request for a public Google or YouTube thumbnail. It does not use library credentials or follow redirects. |
 
-`BT_MUSIC_OFFLINE_ART=1` disables remote artwork requests only. A local library is not a guarantee of zero network traffic. The remote does not download audio, capture a microphone or route sound through your computer.
+`YTMUSIC_CONNECT_OFFLINE_ART=1` disables remote artwork requests only. A local library is not a guarantee of zero network traffic. The remote does not download audio, capture a microphone or route sound through your computer.
 
 ## Device and account access
 
@@ -26,22 +26,23 @@ These are the default Linux locations. `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `X
 
 | Default location | Contents |
 | --- | --- |
-| `~/.config/bt-music-remote/device_aliases.json` | Saved names and device identities |
-| `~/.config/bt-music-remote/covers/` | Optional local cover files named by video identifier |
-| `~/.config/bt-music-remote/config.toml` | Optional legacy account settings |
-| `~/.config/bt-music-remote/oauth.json` | Legacy authorization only; protect this file |
-| `~/.local/share/bt-music-remote/online/` | Per-channel SQLite caches, previous collections, sync lock and the enabled marker |
-| `~/.local/share/bt-music-remote/takeout/library.sqlite` | Imported songs and ordered playlist entries |
-| `~/.local/share/bt-music-remote/takeout/manifest.json` | Source path, time and counts of the last changed import |
-| `~/.local/share/bt-music-remote/takeout/metadata.sqlite` | Public titles and artists resolved separately from Takeout |
-| `~/.local/state/bt-music-remote/queues/` | Pending tracks per device; no running timer |
-| `~/.local/state/bt-music-remote/events.log` | Rotating diagnostics: operation names and exception types, not raw device or catalog responses |
-| `~/.cache/bt-music-remote/controller.lock` | Prevents two interactive controllers from running for the same user |
+| `~/.config/ytmusic-connect/device_aliases.json` | Saved names and device identities |
+| `~/.config/ytmusic-connect/gui.json` | Saved desktop GUI font size preference |
+| `~/.config/ytmusic-connect/covers/` | Optional local cover files named by video identifier |
+| `~/.config/ytmusic-connect/config.toml` | Optional legacy account settings |
+| `~/.config/ytmusic-connect/oauth.json` | Legacy authorization only; protect this file |
+| `~/.local/share/ytmusic-connect/online/` | Per-channel SQLite caches, previous collections, sync lock and the enabled marker |
+| `~/.local/share/ytmusic-connect/takeout/library.sqlite` | Imported songs and ordered playlist entries |
+| `~/.local/share/ytmusic-connect/takeout/manifest.json` | Source path, time and counts of the last changed import |
+| `~/.local/share/ytmusic-connect/takeout/metadata.sqlite` | Public titles and artists resolved separately from Takeout |
+| `~/.local/state/ytmusic-connect/queues/` | Pending tracks per device; no running timer |
+| `~/.local/state/ytmusic-connect/events.log` | Rotating diagnostics: operation names and exception types, not raw device or catalog responses |
+| `~/.cache/ytmusic-connect/controller.lock` | Prevents two interactive controllers from running for the same user |
 
-`BT_MUSIC_CONFIG_FILE` overrides the settings file location. Aliases, covers and the default legacy token file are relative to its directory. `BT_MUSIC_YT_OAUTH_FILE` overrides the legacy token path; relative paths resolve against that same directory. The browser session belongs in the desktop keyring, not in any of these files.
+`YTMUSIC_CONNECT_CONFIG_FILE` overrides the settings file location. Aliases, covers and the default legacy token file are relative to its directory. `YTMUSIC_CONNECT_YT_OAUTH_FILE` overrides the legacy token path; relative paths resolve against that same directory. The browser session belongs in the desktop keyring, not in any of these files.
 
 ## Sign out
 
-Close the interactive app and run `.venv/bin/bt-music library logout` from the checkout. This disables automatic account sync and removes the app's browser-session entry from the keyring. If removal cannot be confirmed, unlock the keyring and retry. Restart an already running interface to clear the in-memory view.
+Close the interactive app and run `.venv/bin/ytmusic-connect library logout` from the checkout. This disables automatic account sync and removes the app's browser-session entry from the keyring. If removal cannot be confirmed, unlock the keyring and retry. Restart an already running interface to clear the in-memory view.
 
 Logout **does not** sign you out of Firefox, revoke Android debugging access, remove local caches, erase original exports or revoke a separate legacy OAuth grant. Manage those independently. For a bug report, share the error category and reproduction steps rather than a database, full diagnostic report or browser request.

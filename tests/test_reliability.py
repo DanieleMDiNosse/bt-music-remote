@@ -8,8 +8,8 @@ from types import SimpleNamespace
 import pytest
 from textual.widgets import Input, Label
 
-from bt_music_remote import tui
-from bt_music_remote.ytmusic import MusicItem, MusicItemType
+from ytmusic_connect import tui
+from ytmusic_connect.ytmusic import MusicItem, MusicItemType
 
 A = "192.0.2.1:31000"
 B = "192.0.2.2:32000"
@@ -35,7 +35,7 @@ class Monitor:
 
 
 class Android:
-    app: tui.BtMusicApp
+    app: tui.YTMusicConnectApp
 
     def __init__(self):
         self.calls = []
@@ -90,7 +90,7 @@ def android(monkeypatch, tmp_path):
     monkeypatch.setattr(asyncio, "create_subprocess_exec", fake.monitor)
     monkeypatch.setattr(tui, "get_local_network_prefix", lambda: [])
     monkeypatch.setattr(tui, "QUEUE_MIN_CONFIRMED_PLAY_S", 0.05)
-    fake.app = tui.BtMusicApp(device_aliases_path=tmp_path / "aliases.json",
+    fake.app = tui.YTMusicConnectApp(device_aliases_path=tmp_path / "aliases.json",
                               takeout_library=SimpleNamespace(available=False))
     fake.app.device_aliases = {"adb:A": "Office", "adb:B": "Studio"}
     yield fake
@@ -618,7 +618,7 @@ def test_unnumbered_sessions_keep_package_state_and_metadata_together():
 
 def anchored_session(uptime, updated=6308474473, speed='1.0'):
     raw = tablet_session('First').replace('speed=1.0', f'speed={speed}, updated={updated}')
-    return raw + f'\nBT_MUSIC_UPTIME={uptime} 12345.00\n'
+    return raw + f'\nYTMUSIC_CONNECT_UPTIME={uptime} 12345.00\n'
 
 
 def test_android_uptime_advances_estimate_not_reported_anchor():

@@ -6,8 +6,8 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 from click.testing import CliRunner
 import pytest
 
-from bt_music_remote import takeout
-from bt_music_remote.cli import main
+from ytmusic_connect import takeout
+from ytmusic_connect.cli import main
 
 
 ROOT = 'Takeout/' + takeout.TAKEOUT_DIRECTORY + '/'

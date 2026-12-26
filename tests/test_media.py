@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from bt_music_remote.media import (
+from ytmusic_connect.media import (
     MediaError,
     adjust_volume,
     is_youtube_video_id,

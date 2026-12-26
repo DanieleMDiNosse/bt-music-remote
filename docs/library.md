@@ -19,9 +19,9 @@ Press `l` at the selector or in the player for **My Library**. When both sources
 **Optional.** This is a one-way metadata sync. The app does not edit your music account, modify Takeout or enqueue music when syncing. It does not read your browser profile. A browser session can give broader access than the app uses. If you don't want to grant that access, [import Takeout instead](#import-google-takeout).
 
 1. On a trusted Linux desktop, unlock a Secret Service keyring such as GNOME Keyring. Open `music.youtube.com` in Firefox and verify that the intended channel is selected.
-2. In a **private local terminal**, from the repository root, run `.venv/bin/python -I -m bt_music_remote library login`. Wait until you see the hidden input prompt. Do not pipe input to this command.
+2. In a **private local terminal**, from the repository root, run `.venv/bin/python -I -m ytmusic_connect library login`. Wait until you see the hidden input prompt. Do not pipe input to this command.
 3. In Firefox's Network panel, reload YouTube Music and locate a `POST` to `/youtubei/v1/browse`. Use **Copy Request Headers**. Paste **only at the hidden prompt**, then press `Ctrl+D`. To cancel, press `Ctrl+C`. Clear the clipboard and any clipboard history. Never paste the headers into a shell command, chat, file, log or issue.
-4. The app verifies the channel, stores the session in the desktop keyring and starts a sync. Open `.venv/bin/bt-music-tui` and press `l`, or press `u` if the app was already open.
+4. The app verifies the channel, stores the session in the desktop keyring and starts a sync. Open `.venv/bin/ytmusic` and press `l`, or press `u` if the app was already open.
 
 The next time you open the app it loads the local copy first, then refreshes at startup and every **30 minutes** while running, even at the device selector. Click the YouTube Music status bar or press `u` to refresh manually. No sync service remains after you quit. If your session expires or the channel changes, sign in again.
 
@@ -37,7 +37,7 @@ A report such as `194/204 read · partial` means the service declared 204 entrie
 - To confirm a removal, the app needs two matching nonempty reads without detected gaps at least **ten minutes apart**. While waiting, it retains the previous album or playlist order rather than guessing where tracks belong.
 - **Recovery → Earlier versions** holds one earlier version per affected collection after confirmed removals. It is not a full backup or a way to restore data to your account.
 
-Use `.venv/bin/bt-music library status` for a local report. `library check` compares two live reads **without updating the cache**. `--details` adds private titles and compares playlist order and repeated tracks with Takeout. Matching reads show repeatability, not completeness. An older export may legitimately differ. See [all library commands](commands.md#library-commands) and [what logout removes](privacy.md#sign-out).
+Use `.venv/bin/ytmusic-connect library status` for a local report. `library check` compares two live reads **without updating the cache**. `--details` adds private titles and compares playlist order and repeated tracks with Takeout. Matching reads show repeatability, not completeness. An older export may legitimately differ. See [all library commands](commands.md#library-commands) and [what logout removes](privacy.md#sign-out).
 
 ## Import Google Takeout
 
@@ -75,6 +75,6 @@ On startup and after an interactive update, the app looks up missing playlist ti
 
 Without a synced copy, **YouTube Music · Online → Saved albums** is a separate, on-demand account lookup. It is not the Takeout **Album groups** view. This older OAuth authorization method is not needed for public browsing, Takeout or browser-based sync.
 
-If you already maintain a compatible client, supply `BT_MUSIC_YT_CLIENT_ID` and `BT_MUSIC_YT_CLIENT_SECRET` through a private environment, then run `.venv/bin/bt-music yt-auth --open-browser`. Alternatively, the `[ytmusic]` section in your private `config.toml` accepts `client_id`, `client_secret` and `oauth_file`. Environment values override file settings. Keep secrets and the resulting `oauth.json` outside the repository. See [file locations](privacy.md#local-files).
+If you already maintain a compatible client, supply `YTMUSIC_CONNECT_YT_CLIENT_ID` and `YTMUSIC_CONNECT_YT_CLIENT_SECRET` through a private environment, then run `.venv/bin/ytmusic-connect yt-auth --open-browser`. Alternatively, the `[ytmusic]` section in your private `config.toml` accepts `client_id`, `client_secret` and `oauth_file`. Environment values override file settings. Keep secrets and the resulting `oauth.json` outside the repository. See [file locations](privacy.md#local-files).
 
 If YouTube rejects the legacy request or renewal fails, the app can retry public browsing without signing in. The account lookup reports the error rather than showing an empty library or replacing saved albums with inferred groups.

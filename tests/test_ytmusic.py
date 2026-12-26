@@ -5,7 +5,7 @@ import threading
 import pytest
 from ytmusicapi.exceptions import YTMusicServerError
 
-from bt_music_remote.ytmusic import (
+from ytmusic_connect.ytmusic import (
     MusicItemType,
     YTMusicAuthenticationRequired,
     YTMusicError,

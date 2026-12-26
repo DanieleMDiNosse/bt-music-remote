@@ -84,7 +84,7 @@ class PlaybackQueue:
 def queue_path(identity: str) -> Path:
     state = Path(os.environ.get('XDG_STATE_HOME', Path.home() / '.local/state'))
     name = hashlib.sha256(identity.encode()).hexdigest()
-    return state / 'bt-music-remote' / 'queues' / f'{name}.json'
+    return state / 'ytmusic-connect' / 'queues' / f'{name}.json'
 
 
 def read_queue(path: Path) -> PlaybackQueue:

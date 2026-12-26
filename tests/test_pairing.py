@@ -8,9 +8,9 @@ from types import SimpleNamespace
 import pytest
 from textual.widgets import Input, Label
 
-from bt_music_remote import tui
-from bt_music_remote.client import AdbClient
-from bt_music_remote.connect import ConnectError, connect
+from ytmusic_connect import tui
+from ytmusic_connect.client import AdbClient
+from ytmusic_connect.connect import ConnectError, connect
 
 TARGET = '192.0.2.3:37249'
 PAIR = '192.0.2.3:40001'
@@ -19,7 +19,7 @@ SERVICES = f'adb-X-random _adb-tls-connect._tcp {TARGET}\nadb-X-test._adb-tls-pa
 
 
 def test_pair_uses_stdin_only(tmp_path):
-    from bt_music_remote.pairing import pair
+    from ytmusic_connect.pairing import pair
     script = tmp_path / 'adb'
     script.write_text(
         '#!/usr/bin/env python3\nimport sys\n'
@@ -34,7 +34,7 @@ def test_pair_uses_stdin_only(tmp_path):
 @pytest.mark.parametrize('address,code', [('192.0.2.3', CODE), ('bad:100', CODE),
     ('192.0.2.3:0', CODE), ('192.0.2.3:65536', CODE), (PAIR, '1' * 5), (PAIR, '１' * 6)])
 def test_invalid_input_never_calls_adb(address, code, monkeypatch):
-    from bt_music_remote.pairing import PairingError, pair
+    from ytmusic_connect.pairing import PairingError, pair
     def forbidden(*args, **kwargs):
         raise AssertionError('must not run')
     monkeypatch.setattr(subprocess, 'run', forbidden)
@@ -47,7 +47,7 @@ def test_invalid_input_never_calls_adb(address, code, monkeypatch):
     (0, 'Connection refused', 'port'), (0, 'Successfully paired to ' + PAIR + '0', 'code'),
     (1, 'Successfully paired to ' + PAIR, 'code'), (None, '', 'timed out')])
 def test_pair_does_not_trust_exit_code_or_echo_output(monkeypatch, status, output, hint):
-    from bt_music_remote.pairing import PairingError, pair
+    from ytmusic_connect.pairing import PairingError, pair
     def run(cmd, **kwargs):
         assert 0 < kwargs['timeout'] <= 20
         if status is None:
@@ -61,7 +61,7 @@ def test_pair_does_not_trust_exit_code_or_echo_output(monkeypatch, status, outpu
 
 
 def test_discover_only_unambiguous_pairing_port(monkeypatch):
-    from bt_music_remote.pairing import pairing_endpoint
+    from ytmusic_connect.pairing import pairing_endpoint
     services = SERVICES
     def run(self, args):
         assert args == ['mdns', 'services']
@@ -80,7 +80,7 @@ def test_discover_only_unambiguous_pairing_port(monkeypatch):
 @pytest.mark.parametrize('serial,tid,expected', [(TARGET, 8, True), (TARGET, 9, False),
                                                 (TARGET + '0', 8, False), (None, 8, False)])
 def test_only_fresh_matching_server_evidence_indicates_auth(monkeypatch, tmp_path, serial, tid, expected, nonzero):
-    from bt_music_remote.connect import authentication_failed
+    from ytmusic_connect.connect import authentication_failed
     log = tmp_path / f'adb.{os.getuid()}.log'
     def events(device, thread):
         return ('12-14 09:39:09.271 42 8 E adb : tls_connection.cpp:290 [client]: SSL_peek failed [SSLV3_ALERT_CERTIFICATE_UNKNOWN]\n'
@@ -105,7 +105,7 @@ def test_only_fresh_matching_server_evidence_indicates_auth(monkeypatch, tmp_pat
 
 
 def test_zero_exit_stderr_authentication_failure(monkeypatch):
-    from bt_music_remote.connect import authentication_failed
+    from ytmusic_connect.connect import authentication_failed
     def run(cmd, **kwargs):
         stderr = b'failed to authenticate' if cmd[1] == 'connect' else b''
         return subprocess.CompletedProcess(cmd, 0, b'', stderr)
@@ -118,7 +118,7 @@ def test_zero_exit_stderr_authentication_failure(monkeypatch):
 def selector(monkeypatch, direct=False):
     monkeypatch.setattr(tui, '_adb_path', lambda: '/fake/adb')
     monkeypatch.setattr(AdbClient, 'run', lambda self, args: SERVICES if args == ['mdns', 'services'] else '')
-    return tui.BtMusicApp(ip_hint=TARGET if direct else None, takeout_library=SimpleNamespace(available=False))
+    return tui.YTMusicConnectApp(ip_hint=TARGET if direct else None, takeout_library=SimpleNamespace(available=False))
 
 
 @pytest.mark.parametrize('direct,error,hint', [

@@ -77,6 +77,6 @@ For locally timed transitions the remote uses Android's position, timestamp and 
 
 ## Artwork
 
-The built-in illustrations need no extra software. Install ImageMagick 7 (`magick`) to enable local covers and public thumbnails. Once Android confirms a matching catalog track, the app first looks in `~/.config/bt-music-remote/covers/` for the video identifier followed by `.png`, `.jpg` or `.jpeg` (up to 12 MiB). Otherwise it may request a public thumbnail. The image is cropped to a square for the browser, record label and accent color.
+The built-in illustrations need no extra software. Install ImageMagick 7 (`magick`) to enable local covers and public thumbnails. Once Android confirms a matching catalog track, the app first looks in `~/.config/ytmusic-connect/covers/` for the video identifier followed by `.png`, `.jpg` or `.jpeg` (up to 12 MiB). Otherwise it may request a public thumbnail. The image is cropped to a square for the browser, record label and accent color.
 
-Use `BT_MUSIC_OFFLINE_ART=1 .venv/bin/bt-music-tui` for local files and built-in illustrations only. This setting does **not** disable catalog searches, library sync or Takeout title lookups. See [network requests and storage](privacy.md).
+Use `YTMUSIC_CONNECT_OFFLINE_ART=1 .venv/bin/ytmusic` for local files and built-in illustrations only. This setting does **not** disable catalog searches, library sync or Takeout title lookups. See [network requests and storage](privacy.md).

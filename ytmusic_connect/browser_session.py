@@ -209,7 +209,7 @@ def configure() -> None:
         with closing(secretstorage.dbus_init()) as bus:
             secret = json.dumps(headers).encode()
             secretstorage.get_default_collection(bus).create_item(
-                'bt-music-remote · YouTube Music', _ATTRIBUTES, secret, replace=True)
+                'ytmusic-connect · YouTube Music', _ATTRIBUTES, secret, replace=True)
             if _read_secret(bus) != secret:
                 raise ValueError
         with NamedTemporaryFile('w', dir=directory(), delete=False) as out:

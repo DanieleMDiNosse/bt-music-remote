@@ -5,7 +5,7 @@ from unittest import mock
 
 import pytest
 
-from bt_music_remote.devices import (
+from ytmusic_connect.devices import (
     ADW_PORT,
     Device,
     KeyNotFoundError,

@@ -2,7 +2,7 @@ from unittest import mock
 
 import pytest
 
-from bt_music_remote.client import AdbClient, find_adb
+from ytmusic_connect.client import AdbClient, find_adb
 
 
 def test_list_devices_parses_rows():

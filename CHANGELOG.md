@@ -1,12 +1,13 @@
 # Changelog
 
-This log describes the changes between versions of `bt-music-remote` in the source tree. It does not imply a package registry release.
+This log describes the changes between versions of `ytmusic-connect` in the source tree. It does not imply a package registry release.
 
 ## 0.2.0
 
 ### Added
 
-- A keyboard and mouse interface (`bt-music-tui`) with Vinyl, Focus and Horizon views, contextual help, artwork and Android playback status.
+- A keyboard and mouse interface (`ytmusic`) with Vinyl, Focus and Horizon views, contextual help, artwork and Android playback status.
+- A resizable Winamp 2.x-inspired native Tkinter desktop interface (`ytmusic-gui`) with Windowshade mode, inline cover art, Playlist/Queue editor, Media Library (Search, Home, Library, Playlists, Devices & aliases, Sync & Takeout) and wireless pairing dialog, sharing the same persistent queues and single-instance controller lock as the TUI.
 - Public YouTube Music search, Home, artists, albums and playlists. The `play-video` command opens a specific video in YouTube Music on Android.
 - In-app wireless pairing, automatic device discovery, saved aliases, offline indicators and reconnection to known devices.
 - A persistent local queue per device. Play a whole collection, start partway through a playlist, or reorder pending tracks without editing the original playlist.
@@ -22,7 +23,7 @@ This log describes the changes between versions of `bt-music-remote` in the sour
 
 ### Upgrading from 0.1.0
 
-Run the [installation steps](README.md#install-on-linux) even if you previously installed `requirements.txt` alone. Installing the project creates both launchers. Existing `python -m bt_music_remote` commands still work in that environment. No desktop sign-in is required for basic controls.
+Run the [installation steps](README.md#install-on-linux) even if you previously installed `requirements.txt` alone. Installing the project creates the desktop, terminal and CLI launchers. Existing `python -m ytmusic_connect` commands still work in that environment. No desktop sign-in is required for basic controls.
 
 ## 0.1.0
 

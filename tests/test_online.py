@@ -8,9 +8,9 @@ import pytest
 import requests
 from ytmusicapi import YTMusic
 
-from bt_music_remote import browser_session as session
-from bt_music_remote.cli import main
-from bt_music_remote.library_fetch import fetch
+from ytmusic_connect import browser_session as session
+from ytmusic_connect.cli import main
+from ytmusic_connect.library_fetch import fetch
 
 A = {'videoId': 'abcdefghijk', 'title': 'Alpha', 'artists': [{'id': 'UC1', 'name': 'One'}]}
 B = {'videoId': '12345678901', 'title': 'Beta'}
@@ -54,7 +54,7 @@ def test_library_cli_is_opt_in():
 
 
 def test_first_sync_offline_reopen_status_and_profile_isolation(api):
-    from bt_music_remote import online
+    from ytmusic_connect import online
     sync = online.sync()
     assert 'partial' in sync.summary.lower()
     assert '1/3' in sync.describe('liked')
@@ -75,7 +75,7 @@ def test_first_sync_offline_reopen_status_and_profile_isolation(api):
 
 
 def test_differential_preserves_rows_and_quarantines_missing_occurrences(api, monkeypatch):
-    from bt_music_remote import online
+    from ytmusic_connect import online
     clock = [1000]
     monkeypatch.setattr(online, 'now', lambda: clock[0])
     online.sync()
@@ -100,7 +100,7 @@ def test_differential_preserves_rows_and_quarantines_missing_occurrences(api, mo
 
 
 def test_partial_empty_error_and_return_of_missing_rows(api):
-    from bt_music_remote import online
+    from ytmusic_connect import online
     online.sync()
     api.get_library_songs.return_value = [B]
     assert online.sync().sections['songs'].status == 'pending'
@@ -118,7 +118,7 @@ def test_partial_empty_error_and_return_of_missing_rows(api):
 
 
 def test_failed_pass_does_not_replace_cache_or_leak_details(api):
-    from bt_music_remote import online
+    from ytmusic_connect import online
     online.sync()
     before = online.database().read_bytes()
     api.get_library_songs.return_value = [C]
@@ -138,7 +138,7 @@ def test_failed_pass_does_not_replace_cache_or_leak_details(api):
 
 
 def test_interrupted_first_publication_is_retriable(api):
-    from bt_music_remote import online
+    from ytmusic_connect import online
     stop = Mock(side_effect=[False, True])
     with pytest.raises(InterruptedError):
         online._publish(session.profile(), fetch(api), stop)
@@ -148,7 +148,7 @@ def test_interrupted_first_publication_is_retriable(api):
 
 @pytest.mark.parametrize('status', [404, 410])
 def test_disappeared_collection_does_not_block_other_updates(api, status):
-    from bt_music_remote import online
+    from ytmusic_connect import online
     online.sync()
     response = requests.Response()
     response.status_code = status
@@ -167,7 +167,7 @@ def test_disappeared_collection_does_not_block_other_updates(api, status):
 
 
 def test_current_warnings_do_not_include_recovery_only_playlists(api, monkeypatch):
-    from bt_music_remote import online
+    from ytmusic_connect import online
     clock = [1000]
     monkeypatch.setattr(online, 'now', lambda: clock[0])
     api.get_liked_songs.return_value = {'tracks': [A], 'trackCount': 1}
@@ -185,7 +185,7 @@ def test_current_warnings_do_not_include_recovery_only_playlists(api, monkeypatc
 
 
 def test_rollback_of_failed_publish_and_unverified_empties(api):
-    from bt_music_remote import online
+    from ytmusic_connect import online
     data = fetch(api)
     online.sync()
     with closing(sqlite3.connect(online.database())) as db:
@@ -207,8 +207,8 @@ def test_rollback_of_failed_publish_and_unverified_empties(api):
 
 
 def test_check_compares_ordered_takeout_tracks_without_guessing_from_partial_lists(api):
-    from bt_music_remote import online
-    from bt_music_remote.takeout import default_takeout_database_path
+    from ytmusic_connect import online
+    from ytmusic_connect.takeout import default_takeout_database_path
     path = default_takeout_database_path()
     path.parent.mkdir(parents=True)
     with closing(sqlite3.connect(path)) as db, db:
@@ -230,8 +230,8 @@ def test_check_compares_ordered_takeout_tracks_without_guessing_from_partial_lis
 
 
 def test_cli_login_check_logout_and_no_automatic_diagnostic_writes(api, monkeypatch):
-    from bt_music_remote import online
-    from bt_music_remote.takeout import default_takeout_database_path
+    from ytmusic_connect import online
+    from ytmusic_connect.takeout import default_takeout_database_path
     path = default_takeout_database_path()
     path.parent.mkdir(parents=True)
     with closing(sqlite3.connect(path)) as db:

@@ -76,7 +76,7 @@ class SyncScreen(ModalScreen[TakeoutImportReport | None]):
             self.query_one('#sync-detail', Static).update(
                 'No extracted folders or Takeout ZIPs found. Put a ZIP in zip/takeouts or a '
                 'takeout*.zip or extracted folder in Downloads, then reopen Sync. '
-                'For another location use bt-music import-takeout <zip-or-folder>.'
+                'For another location use ytmusic-connect import-takeout <zip-or-folder>.'
             )
             return
         selector.set_options([

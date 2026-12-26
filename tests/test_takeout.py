@@ -5,8 +5,8 @@ import csv
 import sqlite3
 from pathlib import Path
 
-from bt_music_remote.takeout import TakeoutLibrary, TakeoutMetadataEnrichmentReport, import_takeout
-from bt_music_remote.ytmusic import MusicItemType
+from ytmusic_connect.takeout import TakeoutLibrary, TakeoutMetadataEnrichmentReport, import_takeout
+from ytmusic_connect.ytmusic import MusicItemType
 
 
 def _write_csv(path: Path, fieldnames: list[str], rows: list[dict[str, str]]) -> None:

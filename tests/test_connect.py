@@ -2,8 +2,8 @@ from unittest import mock
 
 import pytest
 
-from bt_music_remote.connect import ConnectError, connect
-from bt_music_remote.devices import Device
+from ytmusic_connect.connect import ConnectError, connect
+from ytmusic_connect.devices import Device
 
 
 def _clients(devices, run=None):
